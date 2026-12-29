@@ -89,8 +89,9 @@ Lines that are not in the folder keep the voice they have, so the voice can be r
 
 - The gate is the game's own first gate, with its 3 × 3 blocks. The storyboard shows 4 × 4.
 - "But first, we need to learn about these expressions!" was added between slides 5 and 6.
-- The place and the look are the game's, as asked for in the review of 28 December 2026 (`claude/meeting-notes-learning-section.md`): a wall of the temple instead of the green board, the gate's cream stones instead of flat cards, and a scroll behind every line. The storyboard's face stays. While something is written it hangs in the left corner, larger, with the scroll beside it; otherwise it hangs in the middle.
-- What is taught, and in which order, is the storyboard's. Places and sizes are not: the pictures fill the wall, with more room round the expressions.
+- The place and the look are the game's, as asked for in the review of 28 December 2026 (`claude/meeting-notes-learning-section.md`): a wall of the temple instead of the green board, the gate's cream stones instead of flat cards, and a scroll behind every line. The storyboard's face stays. While something is written it sits small at the left end of the scroll, and otherwise it hangs in the middle.
+- How it all looks together follows the design picture of 29 December 2026: dark, calm bricks between bright pillars, a scroll in the middle that is only as wide as its sentence, and stones with round corners that are only as wide as their expression and stand close together.
+- What is taught, and in which order, is the storyboard's. Places and sizes are not.
 - Expressions are set in the fonts of the Distance Formula game, and words in the game's own. Key words are red on the scroll and yellow on the wall.
 - While a word is spoken, what it is about lights up. When the line is over, everything looks as on the storyboard's page.
 - On slide 47 the player chooses the powers from lists, and on slide 76 drags them into place, as agreed in the team meeting. The storyboard shows them filled in.

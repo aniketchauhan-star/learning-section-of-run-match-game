@@ -124,7 +124,7 @@
       var pad = a.k === 'op' || a.k === 'eq' ? (tight ? 0.032 : OP) : a.k === 'times' ? TIMES : 0;
       if (pad && prev) x += pad;
       a.x = x; a.w = advance(a);
-      x += a.w + (pad && next ? pad : 0) + (a.k === 'neg' && a.t === '+' ? 0.1 : 0);      // (a term that has come away with its plus)
+      x += a.w + (pad && next ? pad : 0) + (a.k === 'neg' && a.t === '+' ? 0.02 : 0);      // (a term that has come away with its plus)
     });
     toks.forEach(function (a) { a.x -= x / 2; });
     return x;

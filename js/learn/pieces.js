@@ -8,7 +8,7 @@
    through, forwards or backwards, and nothing jumps. Lengths are in board units. */
 (function () {
   'use strict';
-  var RM = window.RM, U = RM.util, T = RM.tex, L = RM.learn, M = RM.motion, D = M.DURATION, EZ = M.EASE;
+  var RM = window.RM, U = RM.util, L = RM.learn, M = RM.motion, D = M.DURATION, EZ = M.EASE;
   var DEPTH = L.DEPTH, FACE_Z = L.FACE_Z, PIC = L.pictures, flat = L.flat, nine = L.nine, sizeNine = L.sizeNine;
 
   /* ---------------- colours ----------------
@@ -17,7 +17,7 @@
      ink: an expression; pale: a number that does not count, just now; letter: a letter that does; words, line: words and
      lines on the wall; key: a name that is to be remembered; light: what glows; teal: a tick before a rule. */
   var COLOR = L.COLOR = {
-    ink: '#321c0b', pale: '#bda681', letter: '#0a7a6b', words: '#fff5de', line: '#ffe0a0', key: '#ffd66b', light: '#ffdc8c',
+    ink: '#34190b', pale: '#bda681', letter: '#0a7a6b', words: '#fff5de', line: '#ffe0a0', key: '#ffd66b', light: '#ffdc8c',
     teal: '#a4f7e3', right: '#10a486', wrong: '#e23c26',
     pairs: ['#0fa796', '#f09a12', '#7c5ce6', '#ea4f7c']
   };
@@ -85,6 +85,7 @@
     this.v = { x: 0, y: 0, z: 0, w: o.w || 2, h: h, fs: o.fs || h * 0.6, s: 1, sx: 0, rz: 0, ink: 1, pop: 1, dim: 0, lit: 0, out: 0, shine: 1, sel: 0, gate: o.gate ? 1 : 0 };
     this.in = new THREE.Group(); this.g.add(this.in);
     this.stone = new L.Stone(this.in, o.seed || key, o.skin);
+    this.shade = nine(PIC.glow(), '#0d0501', 0); this.g.add(this.shade);          // the shadow it throws on the wall
     this.glow = nine(PIC.glow(), COLOR.light, 0); this.glow.material.blending = THREE.AdditiveBlending; this.glow.position.z = 0.03;
     this.frame = L.Frame(COLOR.right, 2);
     this.text = new THREE.Group(); this.under = new THREE.Group();
@@ -217,6 +218,13 @@
     this.frame.size(w, h, this.stone.r); this.frame.paint(U.clamp(v.out, 0, 1), v.shine);
     this.g.position.set(v.x + v.sx, v.y, v.z);
     this.in.scale.set(v.s, v.s, 1); this.in.rotation.z = v.rz;
+    // (its shadow stays on the wall, falls further down the higher the block is, and gets softer; in a box and at the gate it has none)
+    var off = Math.max(0, v.z), dark = this.answer || this.home ? 0 : 0.8 * U.clamp(1 + v.z / 0.25, 0, 1) * U.clamp(1.5 - off, 0, 1) * (1 - 0.35 * Math.min(1, off)) * U.clamp(1 - 1.6 * v.gate, 0, 1), soft = 1.05 + 0.5 * off, size = w + ',' + h + ',' + soft.toFixed(2);
+    this.shade.visible = dark > 0.01;
+    if (this.shade.visible) {
+      if (this._shade !== size) { this._shade = size; sizeNine(this.shade.geometry, w * v.s + soft * 0.92, h * v.s + soft * 0.92, soft * 0.87, 0.42); }
+      this.shade.position.set(0.03 + 0.10 * off, -0.13 - 0.28 * off, 0.02 - v.z); this.shade.material.opacity = dark;
+    }
     // (a block shows more of its edge below: the middle of its face is a little higher than its own)
     var p = popAt(Math.max(0, v.pop)), fs = v.fs * p.s, up = 0.035 + (this.lone ? 0.11 * v.fs : 0);
     this.text.position.set(0, up, FACE_Z + 0.016); this.under.position.set(0, up, FACE_Z + 0.008); this.frame.position.z = FACE_Z + 0.004;
@@ -320,8 +328,8 @@
              drop   a block is dragged into it: a dashed line round it, and a plus
      Values of its own: arrow: 1 its button is there, 0 it is gone (the answer is right, and its block fills the box). */
   var LOOKS = {
-    pick: { box: { high: '#1f0f05', low: '#4a2a13', line: '#efc877', wide: 0.052, round: L.ROUND + 0.05 }, icon: 'arrow' },
-    drop: { box: { high: '#2a1508', low: '#54311a', round: L.ROUND + 0.05 }, dash: '#ffd98c', icon: 'plus' }
+    pick: { box: { high: '#160a03', low: '#331b0b', line: '#f0cf86', wide: 0.052 }, icon: 'arrow' },
+    drop: { box: { high: '#1a0c04', low: '#341c0c' }, dash: '#ffd98c', icon: 'plus' }
   };
   /* How deep a block lies in a box, and how much room there is round it. */
   L.SET = -0.1; L.RIM = 0.1;
@@ -348,7 +356,7 @@
     if (this._w !== w || this._h !== h) {
       this._w = w; this._h = h;
       this.box.size(w, h);
-      if (plus) { this.dash.geometry.dispose(); this.dash.geometry = L.dashes(w - 0.1, h - 0.1, this.look.box.round - 0.04, 0.05); }
+      if (plus) { this.dash.geometry.dispose(); this.dash.geometry = L.dashes(w - 0.1, h - 0.1, L.round(w, h) - 0.03, 0.05); }
       sizeNine(this.halo.geometry, w + 0.9, h + 0.9, 0.8, 0.42);
     }
     this.g.position.set(v.x + v.sx, v.y, v.z); this.g.visible = o > 0.004;

@@ -8,7 +8,7 @@
   P.el = {};
 
   P.init = function () {
-    ['menuBtn', 'menu', 'hand', 'lesson', 'say', 'sayText', 'hits', 'list', 'bar', 'backBtn', 'pauseBtn', 'nextBtn', 'faceBtn', 'paused'].forEach(function (id) { P.el[id] = $(id); });
+    ['menuBtn', 'menu', 'hand', 'lesson', 'say', 'sayText', 'sayGauge', 'hits', 'list', 'bar', 'backBtn', 'pauseBtn', 'nextBtn', 'faceBtn', 'paused'].forEach(function (id) { P.el[id] = $(id); });
     ['backBtn', 'pauseBtn', 'nextBtn', 'menuBtn', 'paused'].forEach(function (id) { M.press(P.el[id]); });
   };
   function px(v) { return Math.round(v) + 'px'; }
@@ -22,23 +22,28 @@
   };
 
   /* ---------------- the words on the scroll ----------------
-     box: { x, y, w, h } in pixels, size: that of its letters; a long line has smaller ones. row: as small as this share
-     of the size it may be if it then stands in one row. */
-  P.place = function (box, size, row) {
-    var s = P.el.say.style;
-    P.box = box; P.size = size; P.row = row;
-    s.left = box.x + 'px'; s.top = box.y + 'px'; s.width = box.w + 'px'; s.height = box.h + 'px';
-    P.fit();
+     How much room a line takes, in pixels: { w, h, size: that of its letters, rows }. o: { size: what they would have, room: how
+     wide the line may get, one: as small as this share of the size it may be if it then stands in one row, rows: the
+     most it may have }. In more than one row it is a little smaller. */
+  P.measure = function (key, o) {
+    var t = P.el.sayGauge, size = o.size, all;
+    t.innerHTML = L.html(L.line(T(key)));
+    function set(px_, wrap) { t.style.fontSize = px_ + 'px'; t.style.whiteSpace = wrap ? '' : 'nowrap'; t.style.width = wrap ? Math.floor(o.room) + 'px' : ''; }
+    set(size, false); all = t.offsetWidth;
+    if (all <= o.room || all * o.one <= o.room) { size = Math.min(size, size * o.room / all * 0.998); set(size, false); return { w: Math.ceil(t.getBoundingClientRect().width) + 1, h: t.offsetHeight, size: size, rows: 1 }; }
+    size *= 0.92; set(size, true);
+    while (size > 12 && (t.offsetHeight > size * 1.17 * o.rows + 3 || t.scrollWidth > t.offsetWidth + 1)) { size *= 0.96; set(size, true); }
+    var range = document.createRange(), x0 = 1e9, x1 = -1e9; range.selectNodeContents(t);
+    Array.prototype.forEach.call(range.getClientRects(), function (r) { if (r.width) { x0 = Math.min(x0, r.left); x1 = Math.max(x1, r.right); } });
+    return { w: Math.ceil(x1 - x0) + 2, h: t.offsetHeight, size: size, rows: Math.round(t.offsetHeight / size / 1.17) };
+  };
+  /* Where they stand: x, y: their middle; m: what measure said. */
+  P.place = function (x, y, m) {
+    var s = P.el.say.style, t = P.el.sayText.style, w = m.w + 4, h = m.h + 4;
+    s.left = (x - w / 2) + 'px'; s.top = (y - h / 2) + 'px'; s.width = w + 'px'; s.height = h + 'px';
+    t.fontSize = m.size + 'px'; t.whiteSpace = m.rows === 1 ? 'nowrap' : '';
   };
   var due = null;
-  P.fit = function () {
-    if (!P.box) return;
-    var t = P.el.sayText, size = Math.min(P.size, 90), min = Math.max(13, size * 0.46), k;
-    t.style.fontSize = size + 'px';
-    t.style.whiteSpace = 'nowrap'; k = P.box.w / Math.max(1, t.scrollWidth); t.style.whiteSpace = '';
-    if (P.row && k < 1 && k >= P.row) { size *= k * 0.995; t.style.fontSize = size + 'px'; }
-    while (size > min && (t.offsetHeight > P.box.h || t.offsetWidth > P.box.w + 1)) { size -= Math.max(0.5, size * 0.04); t.style.fontSize = size + 'px'; }
-  };
   /* Put a line up (its key; null: none). o: { yes, no } for the answer's colour, wait: in how many seconds its scroll is
      open. */
   P.say = function (key, o) {
@@ -50,9 +55,8 @@
     if (due) { due.kill(); due = null; }
     if (!key) { M.exit(t); return; }
     t.innerHTML = L.html(L.line(T(key)));
-    P.fit();
-    if (o.wait > 0.03) { M.still(t); due = M.later(o.wait, function () { due = null; M.swapLine(t); }); }
-    else if (o.no) M.incorrect(t); else M.swapLine(t);
+    function come() { if (o.no) M.incorrect(t); else M.swapLine(t); }
+    if (o.wait > 0.03) { M.still(t); due = M.later(o.wait, function () { due = null; come(); }); } else come();
   };
 
   /* ---------------- touch areas ----------------
@@ -146,7 +150,7 @@
   P.ledge = function (y, h, x0, x1) {
     var s = P.el.bar.style;
     s.left = x0 + 'px'; s.width = (x1 - x0) + 'px'; s.top = y + 'px'; s.height = h + 'px';
-    s.setProperty('--b', Math.round(U.clamp(h, 38, x1 - x0 < 470 ? 48 : 58)) + 'px');
+    s.setProperty('--b', Math.round(U.clamp(h, 38, x1 - x0 < 470 ? 48 : 84)) + 'px');
   };
   P.paused = function (on) {
     var b = P.el.pauseBtn, name = T(on ? 'btnContinue' : 'btnPause');

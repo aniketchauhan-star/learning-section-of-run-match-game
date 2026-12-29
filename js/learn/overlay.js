@@ -104,21 +104,20 @@
   }
 
   /* ---------------- the overlay ---------------- */
-  function Overlay(renderer, mobile) {
+  function Overlay(renderer) {
     this.r = renderer;
     this.back = new Backdrop(renderer);
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(26, 1, 1, 160);
     // the light of the jungle outside, but more from the front: no long shadow of the cornice over the wall
     this.scene.add(new THREE.HemisphereLight('#d6ecff', '#9a8650', 0.72));
-    var sun = this.sun = new THREE.DirectionalLight('#fff0cf', 1.4), c = sun.shadow.camera;
-    sun.position.set(-11, 17, 24); sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
-    c.near = 5; c.far = 60; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+    var sun = new THREE.DirectionalLight('#fff0cf', 1.4);
+    sun.position.set(-11, 17, 24);                                       // (the blocks draw their own soft shadows, js/learn/pieces.js)
     this.scene.add(sun); this.scene.add(sun.target);
     this.front = new THREE.Group(); this.scene.add(this.front);      // what flies between the gate and the wall; its origin is the middle of the picture
     this.k = 0; this.z = 0; this.wave = null; this.board = null; this.t = 0;
     this.at = { wall: 1, step: 1, sides: 1, lintel: 1, green: 1 };
-    this.head = { v: { side: 0, open: 0, big: 0, down: 1 }, state: 'none', dirty: false };
+    this.head = { v: { a: 0, b: 0, h: 1, side: 0, open: 0, big: 0, down: 1 }, state: 'none', dirty: false };
   }
   var O = Overlay.prototype;
 
@@ -131,8 +130,6 @@
     this.dist = D.dist;
     cam.position.set(0, 0, this.dist); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
     this.unit = h / (2 * tan * this.dist);                 // pixels in a board unit, on the wall
-    var c = this.sun.shadow.camera, r = Math.max(D.outW, D.outH) / 2 + 0.5;
-    c.left = -r; c.right = r; c.top = r; c.bottom = -r; c.updateProjectionMatrix();
     return D;
   };
   /* The board for this screen. Building one takes a moment, so it is done before it is needed. */
@@ -162,22 +159,38 @@
   };
   /* The face and its scroll.
        'none'    nothing is written: the face is in the middle, its scroll is rolled up
-       'line'    the face goes to the corner, and beside it the scroll opens, with the line that is said
+       'line'    the scroll opens to both sides, only as wide as the line, and the face goes with its left end
        'center'  one line alone: a large scroll in the middle, the face above it
-     Returns in how many seconds the scroll is open and its words can come (0: it is). now: at once. */
-  O.header = function (state, now) {
-    var h = this.head, v = h.v, D = M.DURATION, E = M.EASE, side = state === 'line' ? 1 : 0, big = state === 'center' ? 1 : 0, open = state === 'none' ? 0 : 1, t = 0;
-    if (state === h.state && !now) return h.ready > this.t ? h.ready - this.t : 0;
-    h.state = state; M.stop(h);
-    if (now || M.calm()) { M.to(h, { side: side, big: big, open: open }, { dur: 0 }); h.ready = this.t; if (this.board) this.board.head.pose(); return 0; }
-    if (v.open > 0.01 && (!open || v.big !== big || v.side < 0.5 !== side < 0.5)) { M.to(h, { open: 0 }, { dur: D.SLOW, ease: E.INOUT }); t = D.NORMAL; }     // (first it closes)
-    if (Math.abs(v.side - side) > 0.001) { M.to(h, { side: side }, { dur: D.REVEAL, delay: t && t - D.FAST, ease: E.INOUT }); if (open) t += D.NORMAL; }
-    if (open) { if (t) M.to(h, { big: big }, { dur: 0.01, delay: Math.max(t, D.SLOW + 0.01) }); else v.big = big; M.to(h, { open: 1 }, { dur: D.REVEAL, delay: Math.max(t, v.big === big ? 0 : D.SLOW + 0.03), ease: E.OUT }); t += D.REVEAL * 0.8; }
-    h.ready = this.t + t;
-    return t;
+     r: its sheet, { x0, x1, h } (Board.sheet in js/learn/board.js). For another line the open scroll glides to the new width.
+     Returns in how many seconds the words can come (0: now). now: at once. */
+  O.header = function (state, now, r) {
+    var h = this.head, v = h.v, D = M.DURATION, E = M.EASE, side = state === 'line' ? 1 : 0, big = state === 'center' ? 1 : 0, open = state === 'none' ? 0 : 1, t = 0, me = this;
+    function ready(t) { h.ready = Math.max(me.t + t, 0); return t; }
+    var to = r ? { a: r.x0, b: r.x1, h: r.h } : null;
+    if (now || M.calm()) {
+      M.stop(h); h.state = state; h.to = to;
+      M.to(h, Object.assign({ side: side, big: big, open: open }, to), { dur: 0 }); ready(0);
+      if (this.board) this.board.head.pose();
+      return 0;
+    }
+    if (state === h.state) {
+      var left = Math.max(0, (h.ready || 0) - this.t), was = h.to;
+      if (!to || !open) return left;
+      h.to = to;
+      if (was && Math.abs(was.a - to.a) + Math.abs(was.b - to.b) + Math.abs(was.h - to.h) < 0.04) return left;
+      M.to(h, to, { dur: D.SLOW, ease: E.INOUT });
+      return ready(Math.max(left, D.SLOW * 0.7));
+    }
+    h.state = state; h.to = to; M.stop(h);
+    if (v.open > 0.01) { M.to(h, { open: 0, side: 0 }, { dur: D.SLOW, ease: E.INOUT }); t = D.SLOW + 0.02; }     // (first it closes)
+    else if (v.side > 0.001) M.to(h, { side: 0 }, { dur: D.NORMAL, ease: E.INOUT });
+    if (!open) return ready(0);
+    M.to(h, Object.assign({ big: big }, to), { dur: t ? 0.01 : 0, delay: t });
+    M.to(h, { open: 1, side: side }, { dur: D.REVEAL, delay: t && t + 0.01, ease: E.INOUT });
+    return ready(t + D.REVEAL * 0.85);
   };
-  /* A new line comes: the scroll gives a little, as if it were rolled on. */
-  O.turn = function () { var h = this.head; if (h.state === 'line' && h.v.open === 1 && !M.calm()) { M.to(h, { open: 0.965 }, { dur: M.DURATION.FAST, ease: M.EASE.OUT }); M.to(h, { open: 1 }, { dur: M.DURATION.SLOW, delay: M.DURATION.FAST, ease: M.EASE.OUT }); } };
+  /* The next line is just as long: the scroll gives a little, as if it were rolled on. */
+  O.turn = function () { var h = this.head, w = h.to; if (h.state === 'line' && w && h.v.open === 1 && !M.calm()) { M.to(h, { b: w.b - 0.22 }, { dur: M.DURATION.FAST, ease: M.EASE.OUT }); M.to(h, { b: w.b }, { dur: M.DURATION.SLOW, delay: M.DURATION.FAST, ease: M.EASE.OUT }); } };
 
   /* Stone has come to rest on stone: a breath of dust along the edge at height y (from the board's foot), x to both sides. */
   O.dust = function (y, x, n) {

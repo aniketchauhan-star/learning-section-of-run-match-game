@@ -10,7 +10,7 @@
      R(key, o)               a line           X(w, h)            room
      V(gap, things, o)       a column         H(gap, things, o)  a row
    Nothing says where it stands. A block is as wide as its expression needs, the picture is made as large as there is
-   room for, and what is still free between the scroll and the step goes between its rows (layout).
+   room for, and it stands together in the middle of the wall (layout).
 
    o: size   one of the sizes below              m     marks: [[what, style], ...], see Tile.mark
       out    colour of the frame round a block   dim   0 to 1, how far it falls back
@@ -30,7 +30,7 @@
              a row or a column: tgap  another gap there, tall  'v' or 'h': the other way there */
 (function () {
   'use strict';
-  var RM = window.RM, U = RM.util, L = RM.learn, C = L.COLOR, D = RM.motion.DURATION, EZ = RM.motion.EASE, STEP = RM.motion.STAGGER.STEP;
+  var RM = window.RM, L = RM.learn, C = L.COLOR, D = RM.motion.DURATION, EZ = RM.motion.EASE, STEP = RM.motion.STAGGER.STEP;
 
   function node(t) { return function (key, a, o) { return Object.assign({ t: t, key: key }, typeof a === 'object' && a !== null ? a : { e: a }, o || {}); }; }
   L.B = {
@@ -45,15 +45,15 @@
 
   /* h: height, fs: type size, min: least width, pad: room on both sides of the expression. */
   var SIZES = {
-    big:   { h: 2.2, fs: 1.45, min: 3.2, pad: 0.85 },
-    main:  { h: 1.7, fs: 1.15, min: 3.4, pad: 0.75 },
-    pair:  { h: 1.95, fs: 1.34, min: 3.0, pad: 0.65 },
-    three: { h: 1.9, fs: 1.05, min: 2.9, pad: 0.38 },
-    part:  { h: 1.5, fs: 1.0, min: 2.3, pad: 0.45 },
-    box:   { h: 1.2, fs: 0.8, min: 2.9, pad: 0.4 },
-    four:  { h: 1.5, fs: 0.9, min: 2.6, pad: 0.34 },
+    big:   { h: 2.2, fs: 1.45, min: 3.0, pad: 0.85 },
+    main:  { h: 1.82, fs: 1.16, min: 3.0, pad: 0.74 },
+    pair:  { h: 1.95, fs: 1.32, min: 2.7, pad: 0.62 },
+    three: { h: 1.8, fs: 1.04, min: 2.4, pad: 0.32 },
+    part:  { h: 1.54, fs: 0.93, min: 1.62, pad: 0.28 },
+    box:   { h: 1.2, fs: 0.8, min: 2.7, pad: 0.4 },
+    four:  { h: 1.45, fs: 0.88, min: 2.3, pad: 0.36 },
     bit:   { h: 1.15, fs: 0.7, min: 1.2, pad: 0.18 },
-    cell:  { h: 1.05, fs: 0.7, min: 3.2, pad: 0.4 },
+    cell:  { h: 1.05, fs: 0.7, min: 3.0, pad: 0.4 },
     piece: { h: 1.3, fs: 0.84, min: 1.4, pad: 0.32 },
     chip:  { h: 1.05, fs: 0.62, min: 2.3, pad: 0.4 }
   };
@@ -71,7 +71,8 @@
     chip:  { h: 0.86, fs: 0.5, min: 1.95, pad: 0.12 }
   };
   var WORDS = 0.42;                      // the usual size of words on the wall
-  var MOST = 1.2, SPREAD = 0.8;          // how much larger than its own size a picture is made; how much wider its gaps may get
+  var MOST = 1.1, SPREAD = 0.1;          // how much larger than its own size a picture is made; how much wider its gaps may get
+  var ABOVE = 0.41;                      // of the height that is left over, how much is above the picture (the scroll already weighs there)
   L.words = WORDS;
 
   function Stage(overlay) { this.ov = overlay; this.items = {}; this.gone = []; this.links = []; this.up = false; this.wk = 1; }
@@ -87,7 +88,7 @@
       n.fs_ = fs; n.h_ = q.h || z.h; n.pad_ = z.pad;
       n.w_ = n.t === 'slot' ? min : Math.max(min, L.exprWidth(n.e) * fs + 2 * z.pad);
     } else if (n.t === 'label') {
-      n.s_ = (q.s || WORDS) * this.wk;
+      n.s_ = (q.s || WORDS) * (this.up ? 1 : 0.84) * this.wk;
       var s = L.labelSize({ text: n.e, size: n.s_, weight: n.weight, icon: n.icon }); n.w_ = s.w; n.h_ = s.h;
     } else if (n.t === 'rule') { n.w_ = q.w || 9; n.h_ = 0.12; }
     else if (n.t === 'room') { n.w_ = n.w || 0; n.h_ = n.h || 0; }
@@ -126,8 +127,8 @@
   };
 
   /* Work out where everything of a picture goes. It is made as large as there is room for (at most `most` times its own
-     size); the height that is left over then goes between its rows, and above and below it, so that the wall is used and
-     nothing crowds under the scroll. It may reach down beside the buttons, but not behind them.
+     size). What belongs together stands close together; the height that is left over is round it, a little more below than
+     above. It may reach down beside the buttons, but not behind them.
      Words follow that size only a little: on every slide they are read at about the same one, smaller than what is said on
      the scroll and much smaller than the expressions.
      A tablet held upright has room for three things side by side; one under the other they would get small. So whatever a
@@ -154,7 +155,7 @@
         tree.gap_ += more; tree.h_ += n * more; tree.len_ += n * more; free -= n * more;
       }
       self.place(tree, 0, 0, out);
-      var to = (y0 + B.y1) / 2 + free * k * (B.tall ? 0.12 : 0.02);
+      var to = B.y1 - ABOVE * free * k - tree.h_ * k / 2;
       out.forEach(function (p) { p.x *= k; p.y = to + p.y * k; p.w *= k; p.h *= k; p.k = k; });
       return out;
     }

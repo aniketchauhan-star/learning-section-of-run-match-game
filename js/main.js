@@ -65,7 +65,7 @@
 
     RM.fx.init(scene, renderer);
     RM.input.init(renderer.domElement);
-    overlay = new L.Overlay(renderer, mobile);
+    overlay = new L.Overlay(renderer);
     overlay.onLight = function (c) { RM.fx.setScale(c || camera, renderer.domElement.height); };
     L.lesson.init({ overlay: overlay, G: G });
     window.addEventListener('resize', onResize);

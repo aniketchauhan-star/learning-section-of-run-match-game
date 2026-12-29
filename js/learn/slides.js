@@ -38,9 +38,9 @@
     await S.at(1); S.hop('x');
   });
 
-  function parts(o) { return H(0.6, ['x', '+y', '+2'].map(function (e, i) { return Tile('p' + i, e, Object.assign({ from: ['x', 'term:' + i] }, o)); }), { eq: true, tgap: 0.3 }); }
+  function parts(o) { return H(0.86, ['x', '+y', '+2'].map(function (e, i) { return Tile('p' + i, e, Object.assign({ from: ['x', 'term:' + i] }, o)); }), { eq: true, tgap: 0.3 }); }
   slide(7, 's07Break', async function (S) {
-    S.scene(V(1.0, [Tile('x', 'x+y+2', { size: 'main' }), parts({ hide: true })]));
+    S.scene(V(0.76, [Tile('x', 'x+y+2', { size: 'main' }), parts({ hide: true })]));
     await S.at(1);
     S.sfx('energy', { volume: 0.5 }); S.show(['p0', 'p1', 'p2'], 0.22);
     await S.wait(1.3);
@@ -579,7 +579,7 @@
     function pic(step, S) {
       var a = [row(step)], small = S.tall ? 0.45 : 0.56, hint = T('wSelect'), last = step === 3;
       if (step >= 2) a.push(H(0.26, [W('t1', T('wNumber'), { s: small }), last ? W('n1', String(left), { s: small * 1.15, weight: 700, color: C.key }) : P('s1', { hint: hint, min: 3.2, phone: { min: 2.3 } })]));
-      if (last) a.push(H(0.26, [W('t2', T('wType'), { s: small }), P('s2', { hint: hint, min: 4.5, fs: 0.62, phone: { min: 2.7, fs: 0.46 } })]));
+      if (last) a.push(H(0.26, [W('t2', T('wType'), { s: small }), P('s2', { hint: hint, min: 4.5, fs: 0.62, phone: { min: 3.25, fs: 0.46 } })]));
       return a.length > 1 ? V(0.55, a, { tgap: 0.5 }) : a[0];
     }
     slide(q.n, 's93Look', async function (S) {

@@ -18,8 +18,8 @@
      high, low: its face above and below; rim, foot: its edge above and below; wide, lip: how much of the edge is seen round
      the face, and under it; line: a thin light line on the face, along its edge. */
   var SKIN = {
-    stone: { high: '#fdf6e6', low: '#efe0ba', rim: '#f6d48d', foot: '#a7682a', wide: 0.05, lip: 0.13, line: 0.75, side: PAL.block },
-    plate: { high: '#5b3820', low: '#432713', rim: '#eec877', foot: '#8c5c25', wide: 0.036, lip: 0.05, line: 0, side: '#3a2110' }
+    stone: { high: '#fcf3dd', low: '#eedcb0', rim: '#f4dca8', foot: '#aa783e', wide: 0.078, lip: 0.125, line: 0.85, side: PAL.block },
+    plate: { high: '#54331c', low: '#3a2010', rim: '#eec877', foot: '#a87735', wide: 0.045, lip: 0.06, line: 0, side: '#3a2110' }
   };
 
   /* ---------------- shapes ---------------- */
@@ -142,12 +142,12 @@
   var VS = 'uniform vec2 uSize; uniform float uOut; varying vec2 vP; void main() { vP = position.xy * ( uSize + uOut ); gl_Position = projectionMatrix * modelViewMatrix * vec4( vP, 0.0, 1.0 ); }';
   var EDGE = 'varying vec2 vP; uniform vec2 uSize; uniform float uR; uniform float uO; float edge() { vec2 d = abs( vP ) - uSize * 0.5 + uR; return length( max( d, 0.0 ) ) + min( max( d.x, d.y ), 0.0 ) - uR; } ';
   /* A block. Round its face its edge is seen, lit from the upper left, and more of it under the face, as if one looked at it
-     a little from below. Its outline is not quite straight: it was cut by hand. */
+     a little from below. */
   var STONE = EDGE + [
     'uniform sampler2D map; uniform vec2 uAt; uniform vec2 uK; uniform float uShade; uniform float uLit; uniform vec3 uHigh; uniform vec3 uLow; uniform vec3 uRim; uniform vec3 uFoot; uniform vec3 uWide;',
     'void main() {',
     '  float m = dot( texture2D( map, vP * uK + uAt ).rgb, vec3( 0.4, 0.5, 0.1 ) ) / 0.57 - 1.0;',
-    '  float d = edge() + 0.028 * m, px = fwidth( vP.x ) + 1e-4, cover = 1.0 - smoothstep( - px, 0.0, d );',
+    '  float d = edge(), px = fwidth( vP.x ) + 1e-4, cover = 1.0 - smoothstep( - px, 0.0, d );',
     '  if ( cover <= 0.0 ) discard;',
     // which way the nearest edge looks, and how much it is turned to the light (from the upper left)
     '  vec2 q = abs( vP ) - uSize * 0.5 + uR, n = sign( vP ) * ( q.x > 0.0 && q.y > 0.0 ? normalize( q ) : q.x > q.y ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) );',
@@ -155,14 +155,12 @@
     // the face: how far a point is outside of it
     '  float lift = ( uWide.y - uWide.x ) * 0.5, r = max( 0.03, uR - uWide.x );',
     '  vec2 p = abs( vP - vec2( 0.0, lift ) ) - uSize * 0.5 + vec2( uWide.x, uWide.x + lift ) + r;',
-    '  float f = length( max( p, 0.0 ) ) + min( max( p.x, p.y ), 0.0 ) - r + 0.022 * m;',
-    '  vec3 c = mix( uLow, uHigh, smoothstep( 0.0, 0.85, high ) ) * ( 1.0 + 0.09 * m );',
-    '  c = mix( c, uHigh * 1.02, uWide.z * smoothstep( - 0.052 - px, - 0.045, f ) * ( 1.0 - smoothstep( - 0.030, - 0.024 + px, f ) ) );',
-    '  vec3 e = mix( uFoot, uRim, smoothstep( - 0.85, 0.75, up ) ) * ( 1.0 + 0.20 * m );',
+    '  float f = length( max( p, 0.0 ) ) + min( max( p.x, p.y ), 0.0 ) - r;',
+    '  vec3 c = mix( uLow, uHigh, smoothstep( 0.0, 0.95, high ) ) * ( 1.0 + 0.035 * m );',
+    '  c = mix( c, vec3( 0.995, 0.975, 0.905 ), uWide.z * smoothstep( - 0.040 - px, - 0.026, f ) );',
+    '  vec3 e = mix( uFoot, uRim, smoothstep( - 0.85, 0.75, up ) ) * ( 1.0 + 0.06 * m ) * ( 1.05 - 0.14 * smoothstep( 0.0, uWide.y, up > 0.0 ? uWide.x - f : f ) );',
     '  c = mix( c, e, smoothstep( - px, 0.0, f ) );',
-    // where the face goes over into the edge: a dark line below, a light one above
-    '  c = mix( c, mix( uFoot, uRim * 1.12, step( 0.0, up ) ), 0.55 * ( 1.0 - smoothstep( 0.006, 0.010 + px, abs( f + 0.004 ) ) ) );',
-    '  c = mix( c, uFoot * 0.55, 0.8 * smoothstep( - 0.016 - px, - 0.010, d ) );',
+    '  c = mix( c, uFoot * 0.62, 0.42 * smoothstep( - 0.012 - px, - 0.004, d ) );',
     '  gl_FragColor = vec4( c * uShade + uLit * vec3( 0.07, 0.05, 0.0 ), cover * uO );',
     '}'].join('\n');
   /* A box: cut into the wall. Its upper edge throws a shadow into it, a little light catches its lower one. */
@@ -201,14 +199,16 @@
   function shown(hex) { var n = parseInt(hex.slice(1), 16); return new THREE.Vector3((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); }
 
   /* ---------------- a block of stone ---------------- */
-  var ROUND = L.ROUND = 0.15, GATE_ROUND = 0.085;    // the round of its corners
+  var GATE_ROUND = 0.085;
+  /* The round of a corner: a small block has a smaller one. */
+  L.round = function (w, h) { return Math.min(0.28, Math.min(w, h) * 0.15); };
   /* seed: any text; blocks with the same one are the same piece of stone. skin: stone or plate. */
   function Stone(parent, seed, skin) {
     var n = 0, k = SKIN[skin || 'stone']; String(seed).split('').forEach(function (c) { n = (n * 31 + c.charCodeAt(0)) % 9973; });
     this.side = new THREE.Color(k.side);
     this.bm = new THREE.MeshStandardMaterial({ color: this.side, roughness: 0.85, emissive: '#ffd98a', emissiveIntensity: 0 });
     this.body = new THREE.Mesh(boxGeo(DEPTH, 0.05), this.bm);
-    this.body.castShadow = this.body.receiveShadow = true; this.body.position.z = DEPTH / 2;
+    this.body.position.z = DEPTH / 2;
     this.at = [U.hash2(n, 3, 5), U.hash2(n, 7, 11)];                 // which piece of the stone it is
     this.face = face(STONE, { map: L.pictures.stone, uAt: new THREE.Vector2(), uK: new THREE.Vector2(), uShade: 1, uHigh: shown(k.high), uLow: shown(k.low), uRim: shown(k.rim), uFoot: shown(k.foot), uWide: new THREE.Vector3(k.wide, k.lip, k.line) });
     this.face.position.z = FACE_Z; this.face.renderOrder = 1;
@@ -220,8 +220,8 @@
   S.size = function (w, h, gate) {
     if (this.w === w && this.h === h && this.gate === gate) return;
     this.w = w; this.h = h; this.gate = gate;
-    var r = this.r = Math.min(U.lerp(ROUND, GATE_ROUND, gate), w / 2, h / 2), u = this.face.u;
-    sizeBox(this.body.geometry, w, h, r);
+    var r = this.r = Math.min(U.lerp(L.round(w, h), GATE_ROUND, gate), w / 2, h / 2), u = this.face.u, thin = 0.2 * (1 - gate);
+    sizeBox(this.body.geometry, w - thin, h - thin, r);          // (on the wall of the lesson it is seen straight from the front: its sides do not show beside its face)
     u.uSize.value.set(w, h); u.uR.value = r;
     // the picture of the stone is 5 x 1.25; a block that is larger than that gets a coarser grain, not the same piece twice
     var k = Math.min(0.2, 0.99 / w, 0.99 / (4 * h)), kw = w * k / 2, kh = 4 * h * k / 2;
@@ -265,7 +265,7 @@
     for (var i = 0; i < 3; i++) idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
     g.setIndex(idx);
     var m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.34, transparent: true, roughness: 0.66 }));
-    m.position.z = FACE_Z + 0.003; m.renderOrder = 1.5; m.receiveShadow = true; parent.add(m);
+    m.position.z = FACE_Z + 0.003; m.renderOrder = 1.5; parent.add(m);
     return m;
   }
   function sizeGate(g, w, h) {
@@ -278,11 +278,10 @@
   }
 
   /* ---------------- a box, cut into the wall ----------------
-     o: { high, low: its ground above and below, line: the line round it (none: no line), wide: how wide that is, round } */
+     o: { high, low: its ground above and below, line: the line round it (none: no line), wide: how wide that is } */
   L.Niche = function (o) {
     var m = face(NICHE, { uHigh: shown(o.high), uLow: shown(o.low), uLine: shown(o.line || o.low), uW: o.line ? o.wide : 0 });
-    m.u.uR.value = o.round;
-    m.size = function (w, h) { m.u.uSize.value.set(w, h); };
+    m.size = function (w, h) { m.u.uSize.value.set(w, h); m.u.uR.value = L.round(w, h) + 0.02; };
     return m;
   };
 
@@ -301,7 +300,7 @@
   L.samples = function () {
     var g = new THREE.Group(), s = new Stone(g, 'sample');
     s.size(1, 1, 1); s.paint(1, 0, 1);
-    g.add(L.Niche({ high: '#000000', low: '#000000', round: 0.1 }), L.Frame('#ffffff'), L.flat(L.pictures.box(), '#ffffff', 0));
+    g.add(L.Niche({ high: '#000000', low: '#000000' }), L.Frame('#ffffff'), L.flat(L.pictures.box(), '#ffffff', 0));
     g.visible = false; g.name = 'samples';
     return g;
   };

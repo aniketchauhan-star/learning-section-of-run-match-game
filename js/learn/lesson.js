@@ -9,7 +9,7 @@
    next one. */
 (function () {
   'use strict';
-  var RM = window.RM, U = RM.util, L = RM.learn, C = L.COLOR, V = RM.voice, M = RM.motion, D = M.DURATION, EZ = M.EASE;
+  var RM = window.RM, L = RM.learn, C = L.COLOR, V = RM.voice, M = RM.motion, D = M.DURATION, EZ = M.EASE;
   var X = L.lesson = {}, P = L.page, O, G, stage;
   var run = null, at = 0, finish = null, shown = false, turn = null;
   var REST = 0.8, LONGER = 1.25;         // the breath between two slides, and after a line that names something new
@@ -25,12 +25,21 @@
   Object.defineProperty(R, 'long', { get: function () { return !!O.board.D.long; } });        // it is a phone held upright
   Object.defineProperty(R, 'face', { get: function () { return O.board.face; } });
 
-  /* A line goes up on the scroll (null: none): this opens for it beside the face, or large in the middle for a line that
-     stands alone (js/learn/overlay.js: header); for the next line it only turns a little. */
+  /* A line goes up on the scroll (null: none): this opens as wide as the line needs, with the face at its end, or large in
+     the middle for a line that stands alone (js/learn/overlay.js: header); for the next line it changes its width. */
   function line(key, o) {
-    var t = O.header(!key ? 'none' : run && run.s.center ? 'center' : 'line');
+    var q = key ? sheet(key) : null, t = O.header(!key ? 'none' : q.big ? 'center' : 'line', false, q);
     if (key && P.said && P.said !== key && !t) O.turn();
+    if (q) P.place(q.at.x, q.at.y, q.m);
     P.say(key, Object.assign({ wait: t }, o));
+  }
+  /* The sheet for a line, and where its words stand on the screen. */
+  function sheet(key) {
+    var B = O.board.D, u = O.unit, big = !!(run && run.s && run.s.center), tall = B.tall, Q = L.Board;
+    var m = P.measure(key, { size: u * (big ? (tall ? 0.6 : 0.74) : tall ? (B.long ? 0.46 : 0.42) : 0.424), room: Q.room(B, big) * u, one: big ? 0.9 : tall ? 1 : 0.94, rows: big ? 3 : tall ? 3 : 2 });
+    var h = m.h / u, q = Q.sheet(B, m.w / u, big ? h : Math.max(tall ? 0.9 : 1.0, h + (tall ? 0.28 : 0.42)), big);
+    q.big = big; q.m = m; q.at = O.px(q.t, q.y - B.cy);
+    return q;
   }
   /* A line, spoken (its key). o: { yes, no } for the answer's colour. */
   R.say = function (key, o) { line(key, o); return this.live(V.say(key)); };
@@ -349,12 +358,8 @@
 
   /* ---------------- where everything lies on the screen ---------------- */
   function place() {
-    var B = O.board.D, u = O.unit, big = !!(run && run.s && run.s.center), q = B.scroll[big ? 'big' : 'line'], rim = big ? 0.24 : 0.13;
-    // the words, on the sheet of the scroll
-    var a = O.px(q.t0, q.y - B.cy + q.h / 2 - rim);
-    P.place({ x: a.x, y: a.y, w: (q.t1 - q.t0) * u, h: (q.h - 2 * rim) * u }, u * (big ? (B.tall ? 0.66 : 0.88) : B.tall ? 0.54 : 0.62), big || B.tall ? 1 : 0.82);
+    var B = O.board.D, half = B.outW / 2 - B.edge, t = O.px(-half, B.low - B.cy), b = O.px(half, B.low - B.cy - B.bar);
     // the buttons, on the step
-    var half = B.outW / 2 - (B.tall ? 0.32 : 0.34), t = O.px(-half, B.low - B.cy), b = O.px(half, B.low - B.cy - B.bar);
     P.ledge(t.y, b.y - t.y, t.x, b.x);
     tapFace();
   }
@@ -438,6 +443,7 @@
     var turned = !first && turn !== O.board.D.tall; turn = O.board.D.tall;
     if (!first) { stage.move(); P.closeList(); }
     if (shown) O.board.face.wake();
+    if (P.said && shown) { var q = sheet(P.said); O.header(q.big ? 'center' : 'line', true, q); P.place(q.at.x, q.at.y, q.m); }
     place();
     // the screen has been turned: its slide is set anew, as it is laid out for the other shape
     if (turned && shown && run && run.s.n) start(at);
@@ -451,5 +457,5 @@
   };
   Object.defineProperty(X, 'at', { get: function () { return at; } });
   Object.defineProperty(X, 'run', { get: function () { return run; } });
-  X.next = next; X.back = back; X.pause = pause;
+  X.next = next; X.back = back; X.pause = pause; X.sheet = sheet;
 })();
