@@ -2,7 +2,7 @@
 
 The lesson that comes before the first gate of Rune Match, made from the learning storyboard.
 
-It starts exactly like the game, every time: the title, the way in, Mira, the flight through the temple. Two things are added to it: a tablet with "Learning Section" hangs from the sign with the game's name (`titleSection` in `locales/locales.json`; the words also stand there while the page loads), and under Start is a button that skips the run and goes straight to the lesson (`btnSkipStart`). After Start, the player runs, jumps and slides to the gate. She touches it, its blocks come forward, and the voice says that these expressions have to be learnt first. One block flies out of the gate, a wall of the temple builds itself around it, and slide after slide teaches terms, coefficients, like terms and polynomials. At the end three blocks fly home, and the gate is ready to be unlocked.
+It starts exactly like the game, every time: the title, the way in, Mira, the flight through the temple. Two things are added to it: a tablet with "Learning Section" hangs from the sign with the game's name (`titleSection` in `locales/locales.json`; the words also stand there while the page loads), and under Start is a button that skips the run and goes straight to the lesson (`btnSkipStart`). After Start, the player runs, jumps and slides to the gate. She touches it, its blocks come forward, and the voice says that these expressions have to be learnt first. One block flies out of the gate, a calm stone wall comes up behind it, and slide after slide teaches terms, coefficients, like terms and polynomials. At the end three blocks fly home, and the gate is ready to be unlocked.
 
 ## Open it
 
@@ -25,9 +25,9 @@ Set `gameUrl` at the top of `js/core.js` to the address of the game. The button 
 | `js/learn/transition.js` | From the gate to the lesson's wall, and back |
 | `js/learn/slides.js` | Slides 6 to 99: the pictures, and what lights up on which word |
 | `js/learn/lesson.js` | Going from slide to slide, the questions, right and wrong answers |
-| `js/learn/board.js`, `overlay.js` | The place of the lesson: the temple wall with the gate's pillars, the step, the plants, the stone face and its scroll, and how all this fits every screen |
+| `js/learn/board.js`, `overlay.js` | The place of the lesson: a calm wall of dark stone with a narrow golden edge and the frieze above, the stone face and its scroll, and how all this fits every screen |
 | `js/learn/stone.js`, `tokens.js`, `pieces.js` | The stone of the blocks and boxes, expressions, and the blocks, boxes and words themselves |
-| `js/learn/stage.js` | How a picture is laid out on the wall: how large it is made, and how the free room is shared out between its rows |
+| `js/learn/stage.js` | How a picture is laid out on the wall: how large it is made, and how its blocks and expressions fill the room |
 | `assets/images/board/` | The stone face, and the grain of the stone, cut from the storyboard's own pictures |
 | `assets/fonts/`, `css/fonts.css` | The fonts. Expressions in the lesson: Nunito 600 for digits and signs, Swifty Math for letters, as in the Distance Formula game |
 | `js/learn/page.js` | The words on the scroll, the buttons and the answer lists |
@@ -49,7 +49,7 @@ Set `gameUrl` at the top of `js/core.js` to the address of the game. The button 
 
 Each slide is a short function in `js/learn/slides.js`, under its number on the storyboard. It says what stands on the wall, and what lights up on which word.
 
-A slide names its things and their order, not their places. `js/learn/stage.js` makes the picture as large as there is room for and puts what is still free between its rows, so that nothing is crowded at the top and nothing is empty below. Lengths are board units: on a wide screen one unit is about a ninth of its height. What each value means is at the top of `js/learn/slides.js` and `js/learn/stage.js`. A phone held upright has its own arrangement of the same things.
+A slide names its things and their order, not their places. `js/learn/stage.js` makes the picture as large as there is room for, stretches its blocks towards the edges, and lets the expressions grow with them, so that no part of the wall stays empty. How far each of these may go is in `FILL`, `FILL_TALL` and `FULL` there; a slide can have values of its own. Lengths are board units: on a wide screen one unit is about a ninth of its height. What each value means is at the top of `js/learn/slides.js` and `js/learn/stage.js`. A phone held upright has its own arrangement of the same things. On a tablet held upright three expressions stand one under the other, with what belongs to each beside it.
 
 ## Change the wall or the stone
 
@@ -60,9 +60,9 @@ The colours are in the scripts, and nothing has to be run after a change:
 | The blocks: the gate's cream stone with its golden edge | `SKIN` in `js/learn/stone.js` |
 | The boxes that wait for an answer, and the boxes to drag into | `LOOKS` in `js/learn/pieces.js` |
 | Expressions, words, highlights, right and wrong | `COLOR` and `MARKS` in `js/learn/pieces.js` |
-| The wall, the frieze and the edge of the step | `mine()` and `WALL` in `js/learn/board.js` |
+| The wall, its golden edge and the frieze | `WALL` and `meander()` in `js/learn/board.js` |
 | The scroll | `SHEET` and `ROLL` in `js/learn/board.js`; its words: `#say` in `css/lesson.css` |
-| Where the face, the scroll, the pillars and the plants are | `sizes()` and `plant()` in `js/learn/board.js` |
+| Where the face, the scroll, the edge and the buttons are, and how much room is left for the lesson | `sizes()` in `js/learn/board.js` |
 | Buttons and answer lists | `css/lesson.css` |
 
 For another face or another grain:
@@ -89,15 +89,15 @@ Lines that are not in the folder keep the voice they have, so the voice can be r
 
 - The gate is the game's own first gate, with its 3 × 3 blocks. The storyboard shows 4 × 4.
 - "But first, we need to learn about these expressions!" was added between slides 5 and 6.
-- The place and the look are the game's, as asked for in the review of 28 December 2026 (`claude/meeting-notes-learning-section.md`): a wall of the temple instead of the green board, the gate's cream stones instead of flat cards, and a scroll behind every line. The storyboard's face stays. While something is written it sits small at the left end of the scroll, and otherwise it hangs in the middle.
-- How it all looks together follows the design picture of 29 December 2026: dark, calm bricks between bright pillars, a scroll in the middle that is only as wide as its sentence, and stones with round corners that are only as wide as their expression and stand close together.
+- The place and the look are the game's, as asked for in the review of 28 December 2026: a wall of the temple instead of the green board, the gate's cream stones instead of flat cards, and a scroll behind every line. The storyboard's face stays. While something is written it sits small at the left end of the scroll, and otherwise it hangs in the middle.
+- How it all looks together follows the design picture of 29 December 2026: a dark wall, a scroll in the middle that is only as wide as its sentence, and stones with round corners. The bricks, the wide pillars at both sides, the step and the plants of that picture were taken out again on the same day, because they took room and attention from the expressions. Now the stones fill the wall, and nothing else is on it.
 - What is taught, and in which order, is the storyboard's. Places and sizes are not.
 - Expressions are set in the fonts of the Distance Formula game, and words in the game's own. Key words are red on the scroll and yellow on the wall.
 - While a word is spoken, what it is about lights up. When the line is over, everything looks as on the storyboard's page.
 - On slide 47 the player chooses the powers from lists, and on slide 76 drags them into place, as agreed in the team meeting. The storyboard shows them filled in.
 - A right answer comes as a stone block into its box.
-- On slides 94 and 95 the three groups stand under one another where the sum is too long for one row.
-- On the step, on the right, are the buttons for back, pause and next.
+- On slides 94 and 95 the result stands in a second row under the sum, so that both can be large. On a tablet and on a phone held upright it is the same on slide 93.
+- The buttons for back, pause and next are below on the right. Sound and the list of slides are beside the scroll, and on a screen that is higher than wide below on the left.
 - Slides 64 to 70 are hidden in the storyboard and are left out.
 - Slide 98 is not a slide of its own. It is shown when a block is put into the wrong group on slide 96.
 - These answers were added where the storyboard has none:

@@ -108,7 +108,6 @@
       var pg = RM.passage.build(Object.assign({ doorW: ch.gate.doorW, doorH: ch.gate.doorH, hall: ch.L.opening === 'grand' ? 4.8 : 1.6 }, WAYS[i]));
       scene.add(pg.group); passages.push(pg);
     });
-    L.Board.dress({ gate: chambers[0].gate.mats, plants: chambers[0].flora.M });      // the lesson's wall is of the same stone and green
     buildBoard(true);
     H.loading(1, 'loadReady');
     await nextFrame();

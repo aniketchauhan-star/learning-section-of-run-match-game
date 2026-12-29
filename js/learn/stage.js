@@ -9,8 +9,8 @@
      P(key, o)               a box to fill from a list             D(key, o)   a place to drop a block
      R(key, o)               a line           X(w, h)            room
      V(gap, things, o)       a column         H(gap, things, o)  a row
-   Nothing says where it stands. A block is as wide as its expression needs, the picture is made as large as there is
-   room for, and it stands together in the middle of the wall (layout).
+   Nothing says where it stands. The picture is made as large as there is room for, and what is left of the room is
+   shared out among its blocks, so that it fills the wall and the expressions are what is seen (layout).
 
    o: size   one of the sizes below              m     marks: [[what, style], ...], see Tile.mark
       out    colour of the frame round a block   dim   0 to 1, how far it falls back
@@ -23,14 +23,19 @@
       has    (box) its answer, already in it     shut   (box) it has no arrow any more
       skin   (block) 'plate': a dark one, that only shows something
       eq     all as wide as the widest           s      size of words
-      full   (row) together as wide as the block they stand under
+      full   (row, in a column with eq) together as wide as the block they stand under
       left   (column) lined up on the left       tight  (column) its gaps stay as they are
-      most   how much larger than its own size the picture may be made (on a tall screen: not at all, or phone: { most })
       phone  { } what is different on a screen that is higher than wide (see layout);
-             a row or a column: tgap  another gap there, tall  'v' or 'h': the other way there */
+             a row or a column: tgap  another gap there, tall  'v' or 'h': the other way there
+   and for the whole picture (also in phone: { }, or at a row or a column that the picture is made of):
+      most   how much larger than its own size it may be made
+      wider, higher   how much its blocks may then still be stretched, to fill the room
+      air    how much of the height it may take up by that
+      clear  it stays above the buttons, wherever it is
+      beside its last line may be beside the buttons, even if everything has to be a little smaller for that */
 (function () {
   'use strict';
-  var RM = window.RM, L = RM.learn, C = L.COLOR, D = RM.motion.DURATION, EZ = RM.motion.EASE, STEP = RM.motion.STAGGER.STEP;
+  var RM = window.RM, U = RM.util, L = RM.learn, C = L.COLOR, D = RM.motion.DURATION, EZ = RM.motion.EASE, STEP = RM.motion.STAGGER.STEP;
 
   function node(t) { return function (key, a, o) { return Object.assign({ t: t, key: key }, typeof a === 'object' && a !== null ? a : { e: a }, o || {}); }; }
   L.B = {
@@ -45,10 +50,10 @@
 
   /* h: height, fs: type size, min: least width, pad: room on both sides of the expression. */
   var SIZES = {
-    big:   { h: 2.2, fs: 1.45, min: 3.0, pad: 0.85 },
-    main:  { h: 1.82, fs: 1.16, min: 3.0, pad: 0.74 },
-    pair:  { h: 1.95, fs: 1.32, min: 2.7, pad: 0.62 },
-    three: { h: 1.8, fs: 1.04, min: 2.4, pad: 0.32 },
+    big:   { h: 2.1, fs: 1.5, min: 2.9, pad: 0.72 },
+    main:  { h: 1.76, fs: 1.2, min: 3.0, pad: 0.66 },
+    pair:  { h: 1.9, fs: 1.36, min: 2.9, pad: 0.55 },
+    three: { h: 1.8, fs: 1.08, min: 2.4, pad: 0.28 },
     part:  { h: 1.54, fs: 0.93, min: 1.62, pad: 0.28 },
     box:   { h: 1.2, fs: 0.8, min: 2.7, pad: 0.4 },
     four:  { h: 1.45, fs: 0.88, min: 2.3, pad: 0.36 },
@@ -58,10 +63,10 @@
     chip:  { h: 1.05, fs: 0.62, min: 2.3, pad: 0.4 }
   };
   var TALL = {
-    big:   { h: 1.75, fs: 1.14, min: 3.2, pad: 0.7 },
-    main:  { h: 1.45, fs: 0.95, min: 3.4, pad: 0.6 },
+    big:   { h: 1.75, fs: 1.2, min: 3.0, pad: 0.4 },
+    main:  { h: 1.5, fs: 1.04, min: 3.4, pad: 0.42 },
     pair:  { h: 1.5, fs: 0.84, min: 2.8, pad: 0.16 },
-    three: { h: 1.3, fs: 0.82, min: 3.2, pad: 0.35 },
+    three: { h: 1.4, fs: 0.92, min: 3.2, pad: 0.35 },
     part:  { h: 1.2, fs: 0.8, min: 1.95, pad: 0.18 },
     box:   { h: 1.05, fs: 0.64, min: 2.0, pad: 0.2 },
     four:  { h: 1.12, fs: 0.7, min: 2.9, pad: 0.2 },
@@ -71,30 +76,34 @@
     chip:  { h: 0.86, fs: 0.5, min: 1.95, pad: 0.12 }
   };
   var WORDS = 0.42;                      // the usual size of words on the wall
-  var MOST = 1.1, SPREAD = 0.1;          // how much larger than its own size a picture is made; how much wider its gaps may get
+  // how much larger than its own size a picture is made at most, how much its blocks are then stretched, and until it has how much of the height, on a wide and on a tall screen; how much wider its gaps may get
+  var FILL = { most: 2.0, wider: 1.2, higher: 1.25, air: 0.94 }, FILL_TALL = { most: 1.6, wider: 1.7, higher: 1.5, air: 0.94 }, SPREAD = 0.1;
+  var FULL = 0.84;                       // of the width of a block, how much its expression may take when it is made larger
   var ABOVE = 0.41;                      // of the height that is left over, how much is above the picture (the scroll already weighs there)
   L.words = WORDS;
 
-  function Stage(overlay) { this.ov = overlay; this.items = {}; this.gone = []; this.links = []; this.up = false; this.wk = 1; }
+  function Stage(overlay) { this.ov = overlay; this.items = {}; this.gone = []; this.links = []; this.up = false; this.wk = this.sx = this.sy = this.ex = this.wide = 1; }
   var S = Stage.prototype;
 
-  /* ---------------- measuring ---------------- */
+  /* ---------------- measuring ----------------
+     wk: how much larger words are than their own size; sx, sy: how much blocks are stretched, ex: how much larger the
+     expressions on them are then; wide: what makes up for a small wide screen, on which words would be hard to read. */
   /* What is said of it, for this arrangement (up: the one for a screen that is higher than wide). */
   S.own = function (n) { return this.up && n.phone ? Object.assign({}, n, n.phone) : n; };
   S.measure = function (n) {
     var self = this, q = this.own(n);
     if (n.t === 'tile' || n.t === 'slot') {
-      var z = (this.up ? TALL : SIZES)[q.size || (n.t === 'slot' ? 'box' : 'part')], fs = q.fs || z.fs, min = q.min === undefined ? z.min : q.min;
-      n.fs_ = fs; n.h_ = q.h || z.h; n.pad_ = z.pad;
-      n.w_ = n.t === 'slot' ? min : Math.max(min, L.exprWidth(n.e) * fs + 2 * z.pad);
+      var z = (this.up ? TALL : SIZES)[q.size || (n.t === 'slot' ? 'box' : 'part')], fs = q.fs || z.fs, min = q.min === undefined ? z.min : q.min, e = n.t === 'slot' ? 0 : L.exprWidth(n.e);
+      n.fs_ = fs * this.ex; n.h_ = (q.h || z.h) * this.sy;
+      n.w_ = Math.max(Math.max(min, e * fs + 2 * z.pad) * this.sx, this.ex > 1 ? e * n.fs_ / FULL : 0);
     } else if (n.t === 'label') {
-      n.s_ = (q.s || WORDS) * (this.up ? 1 : 0.84) * this.wk;
+      n.s_ = (q.s || WORDS) * (this.up ? 1 : 0.84 * this.wide) * this.wk;
       var s = L.labelSize({ text: n.e, size: n.s_, weight: n.weight, icon: n.icon }); n.w_ = s.w; n.h_ = s.h;
-    } else if (n.t === 'rule') { n.w_ = q.w || 9; n.h_ = 0.12; }
+    } else if (n.t === 'rule') { n.w_ = (q.w || 9) * this.sx; n.h_ = 0.12; }
     else if (n.t === 'room') { n.w_ = n.w || 0; n.h_ = n.h || 0; }
     else {
       var row = n.t === 'h'; if (this.up && n.tall) row = n.tall === 'h';
-      n.row = row; var gap = this.up && n.tgap !== undefined ? n.tgap : n.gap; n.gap_ = gap;
+      n.row = row; var gap = (this.up && n.tgap !== undefined ? n.tgap : n.gap) * (row ? this.sx : this.sy); n.gap_ = gap;
       n.list.forEach(function (c) { self.measure(c); });
       if (n.eq) {                                  // (rows under each other: every block in them, so that they stand in columns)
         var rows = !row && n.list.every(function (c) { return c.row; }), all = rows ? [].concat.apply([], n.list.map(function (c) { return c.list; })) : n.list, most = Math.max.apply(null, all.map(function (c) { return c.w_; }));
@@ -127,41 +136,76 @@
   };
 
   /* Work out where everything of a picture goes. It is made as large as there is room for (at most `most` times its own
-     size). What belongs together stands close together; the height that is left over is round it, a little more below than
+     size), and then its blocks are stretched a little, first in width and then in height, towards the edges of the room.
+     Their expressions grow as much as their height does, as long as a margin is left beside them (FULL).
+     What belongs together stands close together; the height that is still left over is round it, a little more below than
      above. It may reach down beside the buttons, but not behind them.
      Words follow that size only a little: on every slide they are read at about the same one, smaller than what is said on
      the scroll and much smaller than the expressions.
-     A tablet held upright has room for three things side by side; one under the other they would get small. So whatever a
-     phone turns (tall: 'v') is laid out there as on a wide screen, only smaller. */
+     A screen that is only a little higher than wide has no room for three things one under the other: whatever is turned
+     on a phone or a tablet (tall: 'v') is laid out there as on a wide screen, only smaller. */
   S.layout = function (tree) {
-    var self = this, B = this.ov.board.D, out;
-    function turns(n) { return !!n.list && (n.tall === 'v' || n.list.some(turns)); }
-    if (!tree) return [];
-    this.up = B.tall && (B.long || !turns(tree));
-    /* measures it for the room above y0; how large it can be made there */
+    var B = this.ov.board.D;
+    function turned(n) { return n.tall === 'v' || !!n.list && n.list.some(turned); }
+    return tree ? this.fit(tree, B.tall && (B.high || !turned(tree))) : [];
+  };
+  /* The same for one of the two arrangements (up: the one for a screen that is higher than wide). */
+  S.fit = function (tree, up) {
+    var self = this, B = this.ov.board.D, W = 2 * B.x1, k, fill = Object.assign({}, up ? FILL_TALL : FILL);
+    this.up = up;
+    this.wide = B.tall ? 1 : U.clamp(50 / this.ov.unit, 1, 1.2);
+    (function asked(n) { (n.list || []).forEach(asked); [n, up && n.phone || {}].forEach(function (o) { for (var p in fill) if (o[p]) fill[p] = o[p]; }); })(tree);
+    /* Measure it for the room above y0, and how much larger it can be made there. */
     function size(y0) {
-      var k = 1, most = self.up ? tree.phone && tree.phone.most || 1 : tree.most || MOST;
-      for (var i = 0; i < (self.up ? 1 : 3); i++) {
-        self.wk = i ? Math.pow(k, B.tall ? -0.45 : -0.75) : 1;
+      k = 1; self.sx = self.sy = self.ex = 1;
+      for (var i = 0; i < 5; i++) {
+        self.wk = i ? Math.pow(k, B.tall ? -0.45 : -0.6) : 1;
         self.measure(tree);
-        k = Math.min(most, 2 * B.x1 / tree.w_, (B.y1 - y0) / tree.h_);
+        k = Math.min(fill.most, W / tree.w_, (B.y1 - y0) / tree.h_);
       }
-      return k;
     }
-    function lay(y0) {
-      var out = [], k = size(y0), free = (B.y1 - y0) / k - tree.h_, n, more;
+    /* Stretch it (sx or sy) as far as fits() allows, at most by `most`. */
+    function stretch(way, most, fits) {
+      var a = 1, b = most, m = most;
+      for (var i = 0; i < 9 && a < most; i++) { self[way] = m; self.measure(tree); if (fits()) a = m; else b = m; m = (a + b) / 2; }
+      self[way] = a; self.measure(tree);
+    }
+    function put(y0) {
+      var out = [], free = (B.y1 - y0) / k - tree.h_, n, more;
       if (tree.list && !tree.row && !tree.tight && tree.list.length > 1) {
-        n = tree.list.length - 1; more = Math.min(self.up ? 0.25 : SPREAD, free / (n + (self.up ? 3 : 1.6)));
+        n = tree.list.length - 1; more = Math.max(0, Math.min(self.up ? 0.25 : SPREAD, free / (n + (self.up ? 3 : 1.6))));
         tree.gap_ += more; tree.h_ += n * more; tree.len_ += n * more; free -= n * more;
       }
       self.place(tree, 0, 0, out);
       var to = B.y1 - ABOVE * free * k - tree.h_ * k / 2;
       out.forEach(function (p) { p.x *= k; p.y = to + p.y * k; p.w *= k; p.h *= k; p.k = k; });
+      out.forEach(function (p) { if (p.n.under) p.x = U.clamp(part(out, p.n.under), p.w / 2 - B.x1, B.x1 - p.w / 2); });
       return out;
     }
-    out = lay(B.y0);
-    if (!B.tall && out.some(function (p) { return p.y - p.h / 2 < B.y0b && p.x + p.w / 2 > B.barX; })) out = lay(B.y0b);
-    return out;
+    /* The middle of a part of a block's expression: at: [its key, what]. */
+    function part(out, at) {
+      var q = out.filter(function (p) { return p.n.key === at[0]; })[0], toks = L.parse(q.n.e), ids, last;
+      L.setRow(toks); ids = L.pick(toks, at[1]); last = toks[ids[ids.length - 1]];
+      return q.x + (toks[ids[0]].x + last.x + last.w) / 2 * q.n.fs_ * q.k;
+    }
+    /* Is something of it behind the buttons? */
+    function under(out) { return !B.tall && out.some(function (p) { return p.y - p.h / 2 < B.y0b && p.x + p.w / 2 > B.barX; }); }
+    function lay(y0) {
+      var low = y0 < B.y0b, H = B.y1 - y0, whole;
+      size(y0); less = 0;
+      while (low && under(put(y0))) { if (!tree.beside || ++less > 6) return null; k *= 0.96; }
+      function fits(most) { return tree.w_ * k <= W + 1e-6 && tree.h_ * k <= most + 1e-6 && !(low && under(put(y0))); }
+      self.measure(tree); whole = tree.h_ * k;
+      stretch('sx', fill.wider, function () { return fits(H); });
+      stretch('sy', fill.higher, function () { return fits(Math.max(whole, H * fill.air)); });
+      stretch('ex', self.sy, function () { return fits(H); });
+      return put(y0);
+    }
+    // (what would be behind the buttons goes above them; or beside them and a little smaller, if the expressions are larger that way)
+    var less = 0, a = !tree.clear && lay(B.y0), as = k * this.ex, b;
+    if (a && !less) return a;
+    b = lay(B.y0b);
+    return a && as > k * this.ex ? lay(B.y0) : b;
   };
   S.plan = function (tree, key) { return this.layout(tree).filter(function (p) { return p.n.key === key; })[0]; };
 
@@ -173,12 +217,6 @@
     this.tree = tree;
     if (!o.keep) this.clearLinks();
     out.forEach(function (p) { if (RM.CONFIG.debug && here[p.n.key]) console.error('two things on the wall are called ' + p.n.key); here[p.n.key] = p; });
-    out.forEach(function (p) {
-      var u = p.n.under, q = u && here[u[0]];
-      if (!q) return;
-      var toks = L.parse(q.n.e), ids; L.setRow(toks); ids = L.pick(toks, u[1]);
-      p.x = q.x + (toks[ids[0]].x + toks[ids[ids.length - 1]].x + toks[ids[ids.length - 1]].w) / 2 * q.n.fs_ * q.k;
-    });
     this.now = here;
     if (!o.keep) this.settle();
     out.forEach(function (p) {

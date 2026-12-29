@@ -21,33 +21,40 @@
           name, fill: how the slide is called in the list of slides (if not by its line), rest } */
   function slide(n, say, play, o) { L.slides[n] = Object.assign({ n: n, say: say, play: play }, o || {}); L.order.push(n); }
   function range(n, f) { var a = []; for (var i = 0; i < n; i++) a.push(f(i)); return a; }
-  /* Words for the wall: on a phone held upright a long line is broken where its ~ is. */
-  function words(S, key) { return L.line(T(key), S.long); }
+  /* Words for the wall: on a screen held upright a long line is broken where its ~ is. */
+  function words(S, key) { return L.line(T(key), S.high); }
   /* Words on a block. */
   function word(text) { return '"' + text; }
-  /* Is it a phone held upright? */
-  function long() { return !!L.lesson.stage.ov.board.D.long; }
+  /* Is it a phone or a tablet held upright? There things stand one under the other. */
+  function high() { return room().high; }
+  function room() { return L.lesson.stage.ov.board.D; }
+
+  /* One block, alone: it is what counts, so it is large, and it is always equally high, whatever stands on it.
+     o: more for the block, phone: what it has on a tall screen, under: with words under it (then these are its picture's) */
+  function lone(under) { return { wider: 1.15, higher: 2, air: under ? 0.94 : 0.74, phone: { most: 2.0, wider: 1.25, higher: 3, air: (room().long ? 0.4 : 0.5) + (under ? 0.12 : 0) } }; }
+  function alone(key, e, o, phone) { var f = lone(); Object.assign(f.phone, phone); return Tile(key, e, Object.assign({ size: 'big' }, f, o)); }
 
   /* What counts: the numbers before them go pale, so that the letters are what is seen (COUNT). LETTERS: in mint, as long
      as the line speaks of them. */
   var PALE = ['coef', 'pale'], LETTERS = ['vars', 'teal'], COUNT = [PALE];
   /* ================ 1. Terms ================ */
-  L.first = function () { return Tile('x', 'x+y+2', { size: 'big' }); };
+  L.first = function () { return alone('x', 'x+y+2'); };
   slide(6, 's06Look', async function (S) {
     S.scene(L.first());
     await S.at(1); S.hop('x');
   });
 
-  function parts(o) { return H(0.86, ['x', '+y', '+2'].map(function (e, i) { return Tile('p' + i, e, Object.assign({ from: ['x', 'term:' + i] }, o)); }), { eq: true, tgap: 0.3 }); }
+  /* (together the parts are as wide as the whole they come from) */
+  function parts(o) { return H(0.42, ['x', '+y', '+2'].map(function (e, i) { return Tile('p' + i, e, Object.assign({ from: ['x', 'term:' + i] }, o)); }), { eq: true, full: true, tgap: 0.25 }); }
   slide(7, 's07Break', async function (S) {
-    S.scene(V(0.76, [Tile('x', 'x+y+2', { size: 'main' }), parts({ hide: true })]));
+    S.scene(V(0.5, [Tile('x', 'x+y+2', { size: 'main' }), parts({ hide: true })], { eq: true, clear: true, wider: 1.5, phone: { higher: 1.8 } }));
     await S.at(1);
     S.sfx('energy', { volume: 0.5 }); S.show(['p0', 'p1', 'p2'], 0.22);
     await S.wait(1.3);
   });
 
   slide(8, 's08Terms', async function (S) {
-    S.scene(V(0.75, [Tile('x', 'x+y+2', { size: 'main' }), parts(), W('w', T('wTermsName'), { s: 0.8, weight: 700, color: C.key, hide: true, phone: { s: 0.7 } })]));
+    S.scene(V(0.6, [Tile('x', 'x+y+2', { size: 'main' }), parts(), W('w', T('wTermsName'), { s: 0.84, weight: 700, color: C.key, hide: true, phone: { s: 0.7 } })], { eq: true, wider: 1.6, phone: { higher: 1.8 } }));
     await S.at(1);
     S.show('w'); S.link(['p0', 'p1', 'p2'], 'w');
     await S.wait(0.9);
@@ -56,7 +63,7 @@
   slide(9, 's09Select', async function (S) {
     var right = ['a\u00b2', '+a', '\u22123'];
     /* (the words under the boxes come when these have been answered: until then their place is not left empty) */
-    function pic(done) { return V(1.0, [Tile('e', 'a\u00b2+a\u22123', { size: 'main' }), H(0.65, range(3, function (i) { return P('s' + i, done ? { has: right[i], shut: true } : null); }), { tgap: 0.35 })].concat(done ? W('n', T('wTerms')[3], { s: 0.62, phone: { s: 0.7 } }) : [])); }
+    function pic(done) { return V(0.5, [Tile('e', 'a\u00b2+a\u22123', { size: 'main' }), H(0.42, range(3, function (i) { return P('s' + i, done ? { has: right[i], shut: true } : null); }), { eq: true, full: true, tgap: 0.3 })].concat(done ? W('n', T('wTerms')[3], { s: 0.74, phone: { s: 0.7 } }) : []), { eq: true, phone: { higher: 1.8 } }); }
     S.scene(pic());
     await S.fill({
       boxes: {
@@ -71,14 +78,21 @@
     await S.say('s09Sign', { yes: true });
   }, { task: true });
 
+  /* Three expressions side by side, each block as wide as its own needs; on a phone held upright one stands under the other.
+     under(q, i): what stands under each; on a tablet held upright there are three rows, and it stands beside its expression. */
+  function three(list, under, o) {
+    var cells = list.map(function (q, i) { return [Tile(q[0], q[1], Object.assign({ size: 'three' }, q[3]))].concat(under ? under(q, i) : []); }), more = cells[0].length > 1;
+    if (room().square && room().tall) return V(0.34, cells.map(function (c) { return more ? H(0.4, [c[0], V(0.2, c.slice(1))]) : c[0]; }), Object.assign({ eq: true, clear: !more }, o, { wider: 3, higher: 1.6 }));
+    return H(0.42, cells.map(function (c) { return V(0.3, c, { eq: true, tgap: 0.2 }); }), Object.assign({ eq: room().tall, tall: 'v', tgap: more ? 0.4 : 0.3, higher: more || room().tall ? 1.6 : 1.3 }, o));
+  }
   var THREE = [['a', '3x', 1], ['b', 'x+2', 2], ['c', 'x+y+2', 3]];
   slide(10, 's10Count', async function (S) {
-    S.scene(H(0.55, THREE.map(function (q) { return V(0.36, [Tile(q[0], q[1], { size: 'three' }), Tile('n' + q[0], word(T('wTermsAsk')), { size: 'three', skin: 'plate', h: 1.4, fs: 0.84, phone: { h: 1.0, fs: 0.56 } })]); }), { eq: true, tall: 'v', tgap: 0.42 }));
+    S.scene(three(THREE, function (q) { return [Tile('n' + q[0], word(T('wTermsAsk')), { size: 'three', skin: 'plate', h: 1.4, fs: 0.84, phone: { h: 1.05, fs: 0.62 } })]; }));
     await S.count({ sets: { a: { n: 1, out: 'na' }, b: { n: 2, out: 'nb' }, c: { n: 3, out: 'nc' } }, text: function (n) { return word(T('wTerms')[n]); } });
   }, { task: true });
 
   slide(11, 's11Notice', async function (S) {
-    S.scene(H(0.55, THREE.map(function (q) { return V(0.36, [Tile(q[0], q[1], { size: 'three' }), W('w' + q[0], T('wTerms')[q[2]], { s: 0.6, hide: true, phone: { s: 0.56 } })]); }), { eq: true, tall: 'v', tgap: 0.4, most: 1.3 }));
+    S.scene(three(THREE, function (q) { return [W('w' + q[0], T('wTerms')[q[2]], { s: 0.84, hide: true, phone: { s: 0.6 } })]; }));
     for (var i = 0; i < 3; i++) {
       await S.at(i + 1);
       S.show('w' + THREE[i][0]); S.hop(THREE[i][0]);
@@ -88,8 +102,7 @@
   });
 
   /* ================ 2. Parts of a term ================ */
-  /* One block, alone: it is what counts, so it is large. */
-  function one(e, o) { return Tile('t', e, Object.assign({ size: 'big', most: 1.32, phone: { most: 1.25 } }, o)); }
+  function one(e, o) { return alone('t', e, o); }
   slide(12, 's12Now', async function (S) {
     S.scene(one('3x'));
   });
@@ -108,8 +121,8 @@
   });
 
   slide(16, 's16Identify', async function (S) {
-    function ask(i, text) { return V(0.2, [W('w' + i, T(text), { s: 0.5 }), P('s' + i, { min: 3.7, phone: { min: 3.1 } })]); }
-    S.scene(V(0.7, [Tile('t', '5y', { size: 'big', min: 3.0, h: 1.95, fs: 1.32, phone: { h: 1.75, fs: 1.14 } }), H(1.1, [ask(0, 'wCoef'), ask(1, 'wVar')], { tall: 'v', tgap: 0.34 })], { tgap: 0.42 }));
+    function ask(i, text) { return V(0.16, [W('w' + i, T(text), { s: 0.58, phone: { s: 0.5 } }), P('s' + i, { min: 3.9, h: 1.3, fs: 0.92, phone: { min: 3.1, h: 1.1, fs: 0.72 } })]); }
+    S.scene(V(0.5, [Tile('t', '5y', { size: 'big', min: 3.9, phone: { min: 3.1 } }), H(0.6, [ask(0, 'wCoef'), ask(1, 'wVar')], { eq: true, tall: 'v', tgap: 0.34 })], { tgap: 0.42 }));
     await S.fill({
       boxes: { s0: { of: ['5', 'y', '5y'], right: '5', name: T('wCoef') }, s1: { of: ['5', 'y', '5y'], right: 'y', name: T('wVar') } },
       wrong: function (k) { return k === 's0' ? 'fbNumber' : 'fbLetter'; }
@@ -146,13 +159,13 @@
     await S.at(1); S.marks('t', [['const+', 'y']]);
   });
   slide(23, 's23Constant', async function (S) {
-    S.scene(V(0.3, [one('x+y+2', { m: [['const+', 'y']] }), W('w', T('wConst'), { s: 0.6, under: ['t', 'const+'], hide: true, phone: { s: 0.56 } })], { tight: true, most: 1.32 }));
+    S.scene(V(0.26, [one('x+y+2', { m: [['const+', 'y']] }), W('w', T('wConst'), { s: 0.8, under: ['t', 'const+'], hide: true, phone: { s: 0.6 } })], Object.assign({ tight: true }, lone(true))));
     await S.at(1); S.show('w');
   });
 
   var PIECES = [['wCoefA', '6'], ['wCoefB', '\u22124'], ['wConst', '9']];
   /* The name of each part of the expression over its box, or its block (f). */
-  function named(f) { return V(1.0, [Tile('e', '6a\u22124b+9', { size: 'main' }), H(0.85, PIECES.map(function (q, i) { return V(0.2, [W('w' + i, T(q[0]), { s: 0.5, phone: { s: 0.46 } }), f(q, i)]); }), { tall: 'v', tgap: 0.26 })], { tgap: 0.42 }); }
+  function named(f) { return V(0.6, [Tile('e', '6a\u22124b+9', { size: 'main' }), H(0.42, PIECES.map(function (q, i) { return V(0.18, [W('w' + i, T(q[0]), { s: 0.54, phone: { s: 0.46 } }), f(q, i)]); }), { eq: true, full: true, tall: 'v', tgap: 0.26 })], { eq: true, tgap: 0.42 }); }
   slide(24, 's24Identify', async function (S) {
     S.scene(named(function (q, i) { return P('s' + i, { min: 3.4, phone: { min: 3.1 } }); }));
     await S.fill({
@@ -181,13 +194,17 @@
   /* ================ 3. Like and unlike terms ================
      Two blocks, with room between them: two things that are compared. (On a phone held upright one stands under the other,
      so that both can be large.) o: { m: the marks both have, l, r: more for each,
-       notes: [words under the left one, words under the right one], v: words under both, when it has been found out } */
+       notes: [words under the left one, words under the right one], v: words under both, when it has been found out,
+       wider: how much they may be stretched }. On a wide screen two blocks alone are always equally high. */
   function two(a, b, o) {
     o = o || {};
-    var up = long(), more = { size: 'pair', m: o.m, phone: up ? { h: 1.9, fs: 1.24, min: 4.2 } : null };
+    var B = room(), up = B.high, tablet = up && !B.long;
+    var more = { size: 'pair', m: o.m, phone: !up ? null : tablet && o.notes ? { h: 2.3, fs: 1.75, min: 4.0 } : { h: 1.9, fs: 1.3, min: 4.0 } };
     var l = Tile('l', a, Object.assign({}, more, o.l)), r = Tile('r', b, Object.assign({}, more, o.r));
-    var row = H(1.35, o.notes ? [V(0.34, [l].concat(o.notes[0])), V(0.34, [r].concat(o.notes[1]))] : [l, r], { eq: true, tall: up ? 'v' : 'h', tgap: up ? 0.7 : 0.4, most: 1.3, phone: { most: 1.3 } });
-    return o.v ? V(0.8, [row, W('v', T(o.v), { s: 1.0, weight: 700, color: C.key, hide: true, phone: { s: 0.7 } })], { tgap: 0.4 }) : row;
+    function under(list) { return tablet && list.length > 1 ? H(0.7, list) : list; }          // (on a tablet held upright beside each other, so that the blocks can be larger)
+    var row = H(0.5, o.notes ? [V(0.3, [l].concat(under(o.notes[0]))), V(0.3, [r].concat(under(o.notes[1])))] : [l, r], { eq: true, tall: up ? 'v' : 'h', tgap: up ? 0.6 : 0.4, most: 2.2, wider: o.wider });
+    if (!up && !o.notes && !o.v) Object.assign(row, { higher: 1.9, air: Math.min(0.78, 0.8 * (B.x1 - 0.25) / (B.y1 - B.y0)) });
+    return o.v ? V(0.5, [row, W('v', T(o.v), { s: 1.0, weight: 700, color: C.key, hide: true, phone: { s: 0.7 } })], { tgap: 0.4, most: 2.2 }) : row;
   }
   /* The slide that says what the two are: they belong together, or not. o: more for two(), or what gives it. */
   function verdict(n, say, a, b, like, o) {
@@ -261,7 +278,7 @@
     await S.at(1); S.marks(['l', 'r'], [PALE, ['var', 't']]);
     await S.calm(['l', 'r'], COUNT);
   });
-  function power(k, n, hide) { return [W('n' + k, T('wPower', { count: n }), { s: 0.6, hide: hide, phone: { s: 0.56 } })]; }
+  function power(k, n, hide) { return [W('n' + k, T('wPower', { count: n }), { s: 0.7, hide: hide, phone: { s: 0.56 } })]; }
   slide(41, 's41Powers', async function (S) {
     S.scene(two('4x\u00b2', '7x', { m: COUNT, notes: [power('l', 2, true), power('r', 1, true)] }));
     await S.at(1); S.marks(['l', 'r'], [PALE, ['var', 't']]);
@@ -289,8 +306,8 @@
     await S.calm(['l', 'r']);
   });
   slide(47, 's47Compare', async function (S) {
-    function ask(say, k) { return H(0.26, [W('w' + k, T(say), { s: 0.5, phone: S.long ? null : { s: 0.38 } }), P(k, { size: 'bit', min: 1.9, phone: S.long ? { min: 1.7, h: 1.0 } : { min: 0.95 } })], { tgap: S.long ? 0.24 : 0.1 }); }
-    S.scene(two('3x\u00b2y', '5xy\u00b2', { m: COUNT, notes: [[ask('wPowerXIs', 's0'), ask('wPowerYIs', 's1')], [ask('wPowerXIs', 's2'), ask('wPowerYIs', 's3')]] }));
+    function ask(say, k) { return H(0.26, [W('w' + k, T(say), { s: 0.5, phone: S.high ? null : { s: 0.38 } }), P(k, { size: 'bit', min: 1.9, phone: S.high ? { min: 1.7, h: 1.0 } : { min: 0.95 } })], { tgap: S.high ? 0.24 : 0.1 }); }
+    S.scene(two('3x\u00b2y', '5xy\u00b2', { m: COUNT, notes: [[ask('wPowerXIs', 's0'), ask('wPowerYIs', 's1')], [ask('wPowerXIs', 's2'), ask('wPowerYIs', 's3')]], wider: 1.45 }));
     function box(t, v, right) { return { of: ['1', '2', '3'], right: right, name: T('aPowerIn', { letter: v, term: L.spoken(t) }) }; }
     await S.fill({
       boxes: { s0: box('3x\u00b2y', 'x', '2'), s1: box('3x\u00b2y', 'y', '1'), s2: box('5xy\u00b2', 'x', '1'), s3: box('5xy\u00b2', 'y', '2') },
@@ -298,7 +315,7 @@
     });
     await S.wait(0.6);
   }, { task: true });
-  function powers(k, x, y, hide) { return [['x', T('wPowerX', { count: x })], ['y', T('wPowerY', { count: y })]].map(function (q) { return W(q[0] + k, q[1], { s: 0.56, hide: hide, phone: { s: 0.54 } }); }); }
+  function powers(k, x, y, hide) { return [['x', T('wPowerX', { count: x })], ['y', T('wPowerY', { count: y })]].map(function (q) { return W(q[0] + k, q[1], { s: 0.64, hide: hide, phone: { s: 0.54 } }); }); }
   slide(48, 's48Though', async function (S) {
     S.scene(two('3x\u00b2y', '5xy\u00b2', { m: COUNT, notes: [powers('l', 2, 1), powers('r', 1, 2)] }));
     await S.at(1); S.marks(['l', 'r'], [PALE, ['var', 't']]);
@@ -330,8 +347,8 @@
     await S.calm(['l', 'r']);
   });
   slide(55, 's55Order', async function (S) {
-    function side(a, e, f) { return V(0.45, [Tile(a, e, { size: 'main', phone: { size: 'pair' } }), Tile(a + '2', f, { size: 'main', phone: { size: 'pair' }, from: [a, 'all'] })]); }
-    S.scene(H(1.1, [side('l', '3xy', '3\u00d7x\u00d7y'), side('r', '5yx', '5\u00d7y\u00d7x')], { eq: true, tgap: 0.4 }));
+    function side(a, e, f) { return V(0.4, [Tile(a, e, { size: 'main' }), Tile(a + '2', f, { size: 'main', from: [a, 'all'] })], { tgap: 0.2 }); }
+    S.scene(H(0.5, [side('l', '3xy', '3\u00d7x\u00d7y'), side('r', '5yx', '5\u00d7y\u00d7x')], { eq: true, tall: 'v', tgap: 0.6 }));
     await S.at(1); S.marks(['l2', 'r2'], [LETTERS]);
     await S.at(2); S.sfx('tile_swap', { volume: 0.6 }); S.write('r2', '5\u00d7x\u00d7y'); S.marks('r2', [LETTERS], true);
     await S.at(3); S.hop(['l2', 'r2']);
@@ -352,14 +369,16 @@
 
   var RULES = ['s59Ignore', 's59Vars', 's59Powers', 's59Order'];
   slide(59, 's59Recap', async function (S) {
-    var l = Tile('l', '3x\u00b2y', { size: 'main', min: 3.0, phone: { size: 'part', min: 3.2 } }), r = Tile('r', '\u22125yx\u00b2', { size: 'main', min: 3.0, phone: { size: 'part', min: 3.2 } });
-    var rules = V(S.tall ? 0.05 : 0.38, RULES.map(function (key, i) { return W('k' + i, words(S, key), { icon: 'tick', s: 0.5, hide: true, phone: { s: S.long ? 0.53 : 0.5 } }); }), { left: true });
+    var part = S.long ? { size: 'part', min: 3.2 } : { size: 'part', min: 3.2, h: 1.4, fs: 0.84 };
+    var l = Tile('l', '3x\u00b2y', { size: 'main', min: 3.0, phone: part }), r = Tile('r', '\u22125yx\u00b2', { size: 'main', min: 3.0, phone: part });
+    // (only on a phone held upright its rules need two lines)
+    var rules = V(S.long ? 0.05 : S.tall ? 0.16 : 0.38, RULES.map(function (key, i) { return W('k' + i, L.line(T(key), S.long), { icon: 'tick', s: 0.57, hide: true, phone: { s: S.long ? 0.53 : 0.4 } }); }), { left: true });
     /* (on a wide screen the rules stand beside the two terms, not under them) */
-    S.scene(V(0.42, (S.tall ? [H(0.35, [l, r], { eq: true }), rules] : [H(0.8, [V(0.4, [l, r], { eq: true }), rules])]).concat([
+    S.scene(V(0.42, (S.tall ? [H(0.35, [l, r], { eq: true }), rules] : [H(0.6, [V(0.3, [l, r], { eq: true }), rules])]).concat([
       W('v', T('wLikeYes'), { s: 0.8, weight: 700, color: C.key, hide: true, phone: { s: 0.74 } }),
       R('line', { w: 10.5, hide: true, phone: { w: 5.6 } }),
       W('c', words(S, 'wAllConst'), { s: 0.5, hide: true, phone: { s: 0.48 } })
-    ]), { tgap: 0.36 }));
+    ]), { beside: true, tgap: 0.36 }));
     await S.over();
     var both = ['l', 'r'];
     async function rule(i, f) { S.show('k' + i); f(); S.sfx('tile_select', { volume: 0.4 }); await S.speak(RULES[i]); await S.wait(0.25); }
@@ -404,7 +423,7 @@
   }
   slide(61, 's61All', async function (S) {
     var order = L.colours && L.colours.length === 4 ? L.colours : ['a', 'b', 'c', 'd'];
-    S.scene(V(0.34, ['a', 'b', 'c', 'd'].map(function (k) { var c = C.pairs[order.indexOf(k)]; return H(0.45, [0, 1].map(function (i) { return Tile('u' + k + i, rune(k + i), { size: 'cell', min: 3.9, out: c, fine: true, phone: { min: 2.9 } }); }), { tgap: 0.24 }); }), { eq: true, tgap: 0.16 }));
+    S.scene(V(0.26, ['a', 'b', 'c', 'd'].map(function (k) { var c = C.pairs[order.indexOf(k)]; return H(0.42, [0, 1].map(function (i) { return Tile('u' + k + i, rune(k + i), { size: 'cell', h: 1.2, fs: 0.86, min: 4.6, out: c, fine: true, phone: { min: 2.9, h: 1.0, fs: 0.62 } }); }), { tgap: 0.24 }); }), { eq: true, tgap: 0.2, wider: 1.5 }));
     S.face.mood('glad');
     await S.wait(0.75); S.bloom();
     await S.wait(0.8);
@@ -412,10 +431,10 @@
 
   slide(62, 's62Recap', async function (S) {
     function pair(k, a, b, why) {
-      function stone(i, e) { return Tile(k + i, e, { min: 2.5, phone: { min: 2.7 }, hide: k === 'q' }); }
+      function stone(i, e) { return Tile(k + i, e, { min: 2.5, phone: { min: 2.7, h: 1.5, fs: 1.04 }, hide: k === 'q' }); }
       return V(0.26, [H(0.4, [stone(0, a), stone(1, b)], { tgap: 0.26 }), W(k + 'w', T(why), { s: 0.5, hide: true }), W(k + 'v', T('wUnlike'), { s: 0.68, weight: 700, color: C.key, hide: true, phone: { s: 0.58 } })], { tgap: 0.2 });
     }
-    S.scene(V(0.55, [H(1.5, [pair('p', '3x', '5y', 'wDiffVars'), pair('q', '4x\u00b2', '7x', 'wDiffPowers')], { tall: 'v', tgap: 0.45 }), R('line', { w: 11.4, hide: true, phone: { w: 5.6 } }), W('c', L.line(T('s62Rule'), S.tall), { s: 0.5, hide: true, phone: { s: 0.48 } })], { tgap: 0.42 }));
+    S.scene(V(0.55, [H(1.5, [pair('p', '3x', '5y', 'wDiffVars'), pair('q', '4x\u00b2', '7x', 'wDiffPowers')], { tall: 'v', tgap: 0.45 }), R('line', { w: 11.4, hide: true, phone: { w: 5.6 } }), W('c', L.line(T('s62Rule'), S.tall), { s: 0.5, hide: true, phone: { s: 0.48 } })], { beside: true, tgap: 0.42 }));
     await S.over();
     var p = S.speak('s62Vars');
     await S.at(1); S.marks(['p0', 'p1'], [['var', 'p']]); S.show('pw');
@@ -432,7 +451,7 @@
   var UNLIKES = [['5x\u00b2', 'fbLike5'], ['7x'], ['\u22122y\u00b2'], ['4xy'], ['\u22128x\u00b2', 'fbLike8']];
   slide(63, 's63Drag', async function (S) {
     var blocks = UNLIKES.map(function (q, i) { return Tile('d' + i, q[0], { size: 'chip', min: 2.0, h: 1.2, fs: 0.74, phone: { min: 1.9, h: 0.86, fs: 0.56 } }); }), slots = range(3, function (i) { return D('s' + i, { size: 'part', min: 2.7, fs: 0.78, phone: { min: 1.95, fs: 0.6 } }); });
-    S.scene(V(0.7, [Tile('m', '3x\u00b2', { min: 2.7, phone: { min: 3.0 } }), H(0.55, slots, { tgap: 0.35 }), S.tall ? V(0.24, [H(0.2, blocks.slice(0, 3)), H(0.2, blocks.slice(3))]) : H(0.36, blocks)], { tgap: 0.5 }));
+    S.scene(V(0.44, [Tile('m', '3x\u00b2', { min: 2.7, phone: { min: 3.0 } }), H(0.55, slots, { tgap: 0.35 }), S.tall ? V(0.24, [H(0.2, blocks.slice(0, 3)), H(0.2, blocks.slice(3))]) : H(0.32, blocks)], { tgap: 0.5 }));
     await S.drag({
       blocks: range(5, function (i) { return 'd' + i; }), boxes: ['s0', 's1', 's2'], need: 3,
       group: function () { return ['s0', 's1', 's2']; }, name: function (b) { return T('aBox', { n: +b.charAt(1) + 1 }); },
@@ -445,16 +464,12 @@
   /* ================ 4. Polynomials ================ */
   slide(71, 's71Group', async function (S) { S.scene(null); }, { center: true, rest: 0.8 });
 
-  /* Three expressions side by side. under(q, i): what stands under each */
-  function three(list, under, o) {
-    return H(0.55, list.map(function (q, i) { return V(0.32, [Tile(q[0], q[1], { size: 'three' })].concat(under ? under(q, i) : [])); }), Object.assign({ eq: true, tall: 'v', tgap: under ? 0.4 : 0.3 }, o));
-  }
   slide(72, null, async function (S) {
-    S.scene(three(THREE, null, { most: 1.3 }));
+    S.scene(three(THREE));
     await S.wait(1.6); S.hop(['a', 'b', 'c'], 0.25); await S.wait(1.1);
   }, { name: 'm72' });
   slide(73, 's73More', async function (S) {
-    S.scene(three(THREE, null, { most: 1.3 }));
+    S.scene(three(THREE));
     await S.at(1); S.marks('a', [['term:0', 'y']]);
     await S.at(2); S.marks('b', [['term:0', 'y'], ['term:1', 'y']]);
     await S.wait(0.3); S.marks('c', [['term:0', 'y'], ['term:1', 'y'], ['term:2', 'y']], true);
@@ -463,20 +478,20 @@
   /* A name that is to be remembered. */
   function big(key) { return W('g', T(key), { s: 1.0, weight: 700, color: C.key, hide: true, phone: { s: 0.86 } }); }
   slide(74, 's74Poly', async function (S) {
-    S.scene(V(0.9, [three(THREE), big('wPolynomials')], { tgap: 0.55 }));
+    S.scene(V(0.7, [three(THREE), big('wPolynomials')], { tgap: 0.55, higher: 1.6 }));
     await S.at(1); S.show('g'); S.sfx('rune_light', { volume: 0.35 });
     await S.wait(0.7);
   });
 
-  slide(75, 's75Look', async function (S) { S.scene(Tile('e', '3x\u00b2+2x+5', { size: 'big', phone: { size: 'main' } })); });
+  slide(75, 's75Look', async function (S) { S.scene(alone('e', '3x\u00b2+2x+5', null, { size: 'main' })); });
   var POWERS = [['q0', '3x\u00b2', 2], ['q1', '2x', 1], ['q2', '5']];
   function kind(q) { return q[2] ? T('wPowerX', { count: q[2] }) : T('wConstant'); }
   slide(76, 's76Power', async function (S) {
     function chip(i) { return Tile('d' + i, word(kind(POWERS[i])), { size: 'chip', min: 3.5, phone: { min: 2.95 } }); }
-    S.scene(V(0.6, [Tile('e', '3x\u00b2+2x+5', { size: 'main', h: 1.5, phone: { h: 1.45 } }),
-      H(0.55, POWERS.map(function (q, i) { return V(0.16, [Tile(q[0], q[1], { h: 1.15, fs: 0.84, from: ['e', 'body:' + i], phone: { h: 1.2, fs: 0.8 } }), D('s' + i, { size: 'chip', min: 3.7, h: 1.12, phone: { min: 3.4, h: 0.86 } })], { tall: 'h', tgap: 0.3 }); }), { eq: true, tall: 'v', tgap: 0.22 }),
-      S.long ? V(0.18, [H(0.2, [chip(1), chip(2)]), chip(0)]) : H(0.55, [chip(1), chip(2), chip(0)])
-    ], { tgap: 0.55 }));
+    S.scene(V(0.46, [Tile('e', '3x\u00b2+2x+5', { size: 'main', h: 1.5, phone: { h: 1.45 } }),
+      H(0.42, POWERS.map(function (q, i) { return V(0.14, [Tile(q[0], q[1], { h: 1.2, fs: 0.88, from: ['e', 'body:' + i], phone: { h: 1.2, fs: 0.8 } }), D('s' + i, { size: 'chip', min: 3.7, h: 1.12, phone: { min: 3.4, h: 0.86 } })], { tall: 'h', tgap: 0.3 }); }), { eq: true, full: true, tall: 'v', tgap: 0.22 }),
+      S.high ? V(0.18, [H(0.2, [chip(1), chip(2)]), chip(0)]) : H(0.42, [chip(1), chip(2), chip(0)], { eq: true, full: true })
+    ], { eq: !S.high, tgap: 0.55 }));
     await S.drag({
       blocks: ['d1', 'd2', 'd0'], boxes: ['s0', 's1', 's2'], need: 3, name: function (b) { return T('aBoxUnder', { term: L.spoken(POWERS[+b.charAt(1)][1]) }); },
       fits: function (k, b) { return k.charAt(1) === b.charAt(1) ? true : 'fbPowerIn'; }
@@ -484,7 +499,7 @@
     await S.say('fbYes', { yes: true });
   }, { task: true });
   slide(77, 's77So', async function (S) {
-    S.scene(V(0.9, [Tile('e', '3x\u00b2+2x+5', { size: 'main' }), H(0.7, POWERS.map(function (q, i) { return V(0.32, [Tile(q[0], q[1], { min: 3.3, phone: { min: 1.95 } }), W('w' + i, kind(q), { s: 0.52, phone: { s: 0.5 } })], { tall: 'h', tgap: 0.3 }); }), { eq: !S.long, tall: 'v', tgap: 0.22, left: true })], { tgap: 0.42 }));
+    S.scene(V(0.6, [Tile('e', '3x\u00b2+2x+5', { size: 'main' }), H(0.42, POWERS.map(function (q, i) { return V(0.26, [Tile(q[0], q[1], { min: 3.3, phone: { min: 1.95 } }), W('w' + i, kind(q), { s: 0.66, phone: { s: 0.54 } })], { tall: 'h', tgap: 0.3 }); }), { eq: !S.high, full: true, tall: 'v', tgap: 0.22, left: true })], { eq: !S.high, tgap: 0.42 }));
     await S.at(1); S.marks(['e', 'q0', 'q1'], [['var', 't']]);
     await S.at(2); S.write('q1', '2x\u00b9'); S.marks(['q0', 'q1'], [['pow', 'y']]); S.marks('e', [['pow', 'y']], true);
     await S.over(); await S.wait(0.3);
@@ -505,7 +520,7 @@
     t.forEach(function (a) { out[a.term] = (out[a.term] || '') + (a.k === 'pow' ? { 1: '\u00b9', 2: '\u00b2', 3: '\u00b3' }[a.t] : a.t); });
     return out;
   };
-  function bits(q) { return H(0.16, split(q[1]).map(function (e, i) { return Tile(q[0] + i, e, { size: 'bit', from: [q[0], 'term:' + i], hide: true }); }), { eq: true, full: true, tgap: 0.1 }); }
+  function bits(q) { return H(0.14, split(q[1]).map(function (e, i) { return Tile(q[0] + i, e, { size: 'bit', from: [q[0], 'term:' + i], hide: true }); }), { eq: true, full: true, tgap: 0.1 }); }
   SETS.forEach(function (s) {
     var keys = s.of.map(function (q) { return q[0]; });
     /* o: { box: with the boxes (full: answered), say: with what was counted, and its name } */
@@ -513,9 +528,9 @@
       var row = three(s.of, function (q) {
         if (o.box) return [P('s' + q[0], Object.assign(s.n > 2 ? { h: 1.65, fs: 1.05, phone: { h: 1.05, fs: 0.64 } } : {}, o.full ? { has: String(s.n), shut: true } : null))];      // (their blocks are wide, so the row gets smaller: the boxes stay as high as those of the others)
         if (!o.say) return [];
-        return (s.n > 1 ? [bits(q)] : []).concat(W('w' + q[0], T('wUnlikeTerms')[s.n], { s: 0.52, hide: true }));
-      }, { most: 1.3 });
-      return o.say && s.big ? V(0.6, [row, big(s.big)], { tgap: 0.42 }) : row;
+        return (s.n > 1 ? [bits(q)] : []).concat(W('w' + q[0], T('wUnlikeTerms')[s.n], { s: s.n > 1 ? 0.6 : 0.84, hide: true, phone: { s: 0.54 } }));
+      });
+      return o.say && s.big ? V(0.5, [row, big(s.big)], { tgap: 0.42, higher: 1.5 }) : row;
     }
     slide(s.look[0], s.look[1], async function (S) { S.scene(pic({})); });
     slide(s.ask, 's80Select', async function (S) {
@@ -542,7 +557,9 @@
   });
 
   slide(91, 's91More', async function (S) {
-    S.scene(V(0.75, [Tile('e', '2x\u00b2+3x+4y\u22125', { size: 'main' }), H(0.5, ['2x\u00b2', '+3x', '+4y', '\u22125'].map(function (e, i) { return Tile('p' + i, e, { from: ['e', 'term:' + i], hide: true, phone: { min: 1.35, fs: 0.58 } }); }), { eq: true, tgap: 0.25 }), W('w', T('wUnlikeTerms')[4], { s: 0.62, hide: true, phone: { s: 0.6 } })], { tgap: 0.4 }));
+    var four = ['2x\u00b2', '+3x', '+4y', '\u22125'].map(function (e, i) { return Tile('p' + i, e, { from: ['e', 'term:' + i], hide: true }); });
+    function row(list) { return H(0.36, list, { eq: true, full: true, tgap: 0.2 }); }
+    S.scene(V(0.5, [Tile('e', '2x\u00b2+3x+4y\u22125', { size: 'main' }), S.high ? V(0.2, [row(four.slice(0, 2)), row(four.slice(2))], { eq: true }) : row(four), W('w', T('wUnlikeTerms')[4], { s: 0.76, hide: true, phone: { s: 0.62 } })], { eq: true, tgap: 0.4, phone: { higher: 1.9 } }));
     await S.at(1); S.sfx('energy', { volume: 0.4 }); S.show(['p0', 'p1', 'p2', 'p3'], 0.18);
     await S.at(2); S.show('w');
     await S.wait(0.8);
@@ -550,37 +567,44 @@
 
   var KINDS = ['wMonomial', 'wBinomial', 'wTrinomial'];
   slide(92, 's92All', async function (S) {
-    S.scene(V(0.6, [big('wPolynomials'), three(THREE, function (q, i) { return [W('w' + q[0], T(KINDS[i]), { s: 0.58, phone: { s: 0.56 } })]; }), W('oth', L.line(T('s92Other'), S.tall), { s: 0.5, hide: true, phone: { s: 0.46 } })], { tgap: 0.4 }));
+    S.scene(V(0.46, [big('wPolynomials'), three(THREE, function (q, i) { return [W('w' + q[0], T(KINDS[i]), { s: 0.66, phone: { s: 0.56 } })]; }), W('oth', L.line(T('s92Other'), S.tall), { s: 0.54, hide: true, phone: { s: 0.46 } })], { beside: true, tgap: 0.4, higher: 1.6 }));
     await S.at(1); S.show('g'); S.sfx('rune_light', { volume: 0.35 });
     await S.over(); await S.wait(0.25);
     S.show('oth'); await S.speak('s92Other');
   });
 
-  /* 93 to 95: combine the like terms, count what is left, name it. size: that of its blocks, box: the width of the box for
-     the sum, gap: round the signs. A sum that keeps more than one term is written in two rows, what it comes to under it: so
-     nothing has to shrink when that is added. */
+  /* 93 to 95: combine the like terms, count what is left, name it. size: that of its blocks (phone: on a phone held upright),
+     box: the width of the box for the sum, gap: round the signs. A sum that keeps more than one term is written in two rows,
+     what it comes to under it: so nothing has to shrink when that is added. (On a tablet and on a phone held upright every sum is.) */
   var ADD = [
-    { n: 93, of: ['7x', '3x'], more: [], sum: ['4', '10', '21'], right: '10', no: 'fbAdd93', size: { min: 2.3, h: 1.5, fs: 0.98 }, box: 2.5, gap: 0.3 },
-    { n: 94, of: ['3x', '5x'], more: ['2'], sum: ['8', '10', '15'], right: '8', no: 'fbAdd94', size: { min: 1.75, h: 1.4, fs: 0.9 }, box: 2.0, gap: 0.2 },
-    { n: 95, of: ['2x', '3x'], more: ['y', '1'], sum: ['5', '6', '7'], right: '5', no: 'fbAdd95', size: { min: 1.45, h: 1.3, fs: 0.82 }, box: 1.75, gap: 0.12 }
+    { n: 93, of: ['7x', '3x'], more: [], sum: ['4', '10', '21'], right: '10', no: 'fbAdd93', size: { min: 2.3, h: 1.5, fs: 0.98 }, phone: { min: 2.2, h: 1.5, fs: 1.3 }, box: 2.5, gap: 0.3 },
+    { n: 94, of: ['3x', '5x'], more: ['2'], sum: ['8', '10', '15'], right: '8', no: 'fbAdd94', size: { min: 1.75, h: 1.4, fs: 0.9 }, phone: { min: 1.5, h: 1.4, fs: 0.95 }, box: 2.0, gap: 0.2 },
+    { n: 95, of: ['2x', '3x'], more: ['y', '1'], sum: ['5', '6', '7'], right: '5', no: 'fbAdd95', size: { min: 1.45, h: 1.3, fs: 0.82 }, phone: { min: 1.9, h: 1.3, fs: 1.12 }, box: 1.75, gap: 0.12 }
   ];
   ADD.forEach(function (q) {
-    var left = 1 + q.more.length, sz = Object.assign({ size: 'piece', phone: { min: 0.92, h: 0.98, fs: 0.62 } }, q.size);
-    function sign(k, s) { return W(k, '{' + s + '}', { s: 0.34 + 0.42 * q.size.h, phone: { s: 0.62 } }); }
+    var left = 1 + q.more.length, sz = Object.assign({ size: 'piece', phone: q.phone }, q.size);
+    function sign(k, s) { return W(k, '{' + s + '}', { s: 0.34 + 0.42 * q.size.h, phone: { s: 0.9 } }); }
     function sum(a, k) { var out = []; a.forEach(function (x, i) { if (i) out.push(sign(k + 'p' + i, '+')); out.push(x); }); return out; }
+    /* A row of blocks and signs; on a phone held upright a sum of four terms goes on in a second one (from its at-th thing on). */
+    function side(list, at) {
+      function one(a) { return H(q.gap + 0.08, a, { tgap: 0.2 }); }
+      return high() && q.more.length > 1 ? V(0.24, [one(list.slice(0, at)), one(list.slice(at))]) : one(list);
+    }
     /* step: 0 the sum alone, 1 with the box for what the like terms make, 2 and 3 with that as a block */
     function row(step) {
       var l = sum(q.of.concat(q.more).map(function (e, i) { return Tile('a' + i, e, Object.assign({}, sz, { out: step === 1 && i < 2 ? C.right : null })); }), 'l');
-      if (!step) return H(q.gap + 0.08, l, { tgap: 0.24, most: 1.3 });
-      var r = sum([step === 1 ? H(0.12, [P('s', Object.assign({}, sz, { min: q.box, phone: { min: 1.9, h: 0.98, fs: 0.62 } })), W('sx', '{x}', { s: 0.4 + 0.5 * q.size.h, phone: { s: 0.8 } })]) : Tile('b0', q.right + 'x', Object.assign({}, sz, { was: 's', out: null }))].concat(q.more.map(function (e, i) { return Tile('b' + (i + 1), e, Object.assign({}, sz, { from: ['a' + (i + 2), 'all'] })); })), 'r');
-      l = H(q.gap + 0.08, l, { tgap: 0.2 }); r = H(q.gap + 0.08, [sign('eq', '=')].concat(r), { tgap: 0.2 });
-      return q.more.length ? V(0.42, [l, r], { tgap: 0.34, tight: true, most: 1.3, phone: { most: 1.3 } }) : H(q.gap, [l, r], { tgap: 0.2, most: 1.3 });
+      if (!step) return side(l, 3);
+      var r = sum([step === 1 ? H(0.12, [P('s', Object.assign({}, sz, { min: q.box, phone: Object.assign({}, q.phone, { min: 2.4 }) })), W('sx', '{x}', { s: 0.4 + 0.5 * q.size.h, phone: { s: 1.2 } })]) : Tile('b0', q.right + 'x', Object.assign({}, sz, { was: 's', out: null }))].concat(q.more.map(function (e, i) { return Tile('b' + (i + 1), e, Object.assign({}, sz, { from: ['a' + (i + 2), 'all'] })); })), 'r');
+      l = side(l, 3); r = side([sign('eq', '=')].concat(r), 2);
+      return q.more.length || high() || room().square ? V(0.42, [l, r], { tgap: 0.4, tight: true }) : H(q.gap, [l, r], { tgap: 0.2 });
     }
     function pic(step, S) {
       var a = [row(step)], small = S.tall ? 0.45 : 0.56, hint = T('wSelect'), last = step === 3;
-      if (step >= 2) a.push(H(0.26, [W('t1', T('wNumber'), { s: small }), last ? W('n1', String(left), { s: small * 1.15, weight: 700, color: C.key }) : P('s1', { hint: hint, min: 3.2, phone: { min: 2.3 } })]));
-      if (last) a.push(H(0.26, [W('t2', T('wType'), { s: small }), P('s2', { hint: hint, min: 4.5, fs: 0.62, phone: { min: 3.25, fs: 0.46 } })]));
-      return a.length > 1 ? V(0.55, a, { tgap: 0.5 }) : a[0];
+      var number = H(0.26, [W('t1', T('wNumber'), { s: small }), last ? W('n1', String(left), { s: small * 1.15, weight: 700, color: C.key }) : P('s1', { hint: hint, min: 3.2, phone: { min: 2.3 } })]);
+      var type = H(0.26, [W('t2', T('wType'), { s: small }), P('s2', { hint: hint, min: 4.2, fs: 0.62, phone: { min: 3.25, fs: 0.62 } })]);
+      if (step === 2) a.push(number);
+      if (last) a = a.concat(S.tall || room().square ? [number, type] : H(0.6, [number, type]));      // (beside each other, so that the sum stays as large as it is)
+      return a.length > 1 ? V(0.5, a) : a[0];
     }
     slide(q.n, 's93Look', async function (S) {
       S.scene(pic(0, S));
@@ -605,16 +629,16 @@
 
   var GROUPS = [['x\u00b2+x+1', 2], ['8a', 0], ['2a\u22123b', 1], ['\u22125', 0], ['a+b\u2212c', 2], ['x+3', 1]];
   /* The three groups side by side, their boxes under the name; on a phone held upright one under the other. */
-  function groups(S, f) {
-    function name(i) { return W('gn' + i, T(KINDS[i]), { s: 0.54, weight: 700 }); }
-    if (S.long) return V(0.3, range(3, function (i) { return V(0.08, [name(i), H(0.2, [f(i, 0), f(i, 1)])]); }));
-    return H(0.7, range(3, function (i) { return V(0.16, [name(i), f(i, 0), f(i, 1)]); }), { eq: true, tgap: 0.35 });
+  function groups(S, f, o) {
+    function name(i) { return W('gn' + i, T(KINDS[i]), { s: 0.54, weight: 700, phone: { s: S.long ? 0.54 : 0.45 } }); }
+    if (S.long) return V(0.3, range(3, function (i) { return V(0.08, [name(i), H(0.2, [f(i, 0), f(i, 1)])]); }), o);
+    return H(0.42, range(3, function (i) { return V(0.14, [name(i), f(i, 0), f(i, 1)]); }), Object.assign({ eq: true, full: true, tgap: 0.3 }, o));
   }
-  function cell(S) { return Object.assign({ size: 'cell', min: S.long ? 2.95 : S.tall ? 1.95 : 3.6 }, S.long ? { fs: 0.58 } : null); }
+  function cell(S) { return Object.assign({ size: 'cell', min: S.long ? 2.95 : S.tall ? 2.0 : 4.0 }, S.long ? { fs: 0.62 } : S.tall ? null : { h: 1.12, fs: 0.78 }); }
   slide(96, 's96Drag', async function (S) {
     var a = S.long ? 2 : 3, runes = GROUPS.map(function (q, k) { return Tile('g' + k, q[0], cell(S)); });
-    var rows = range(6 / a, function (i) { return H(0.7, runes.slice(i * a, i * a + a), { eq: true, tgap: a === 2 ? 0.2 : 0.35 }); });
-    S.scene(V(0.7, [V(S.tall ? 0.16 : 0.24, rows, { eq: true }), groups(S, function (i, j) { return D('s' + i + j, cell(S)); })], { tgap: 0.6 }));
+    var rows = range(6 / a, function (i) { return H(0.42, runes.slice(i * a, i * a + a), { eq: true, full: true, tgap: a === 2 ? 0.2 : 0.3 }); });
+    S.scene(V(0.46, [V(S.tall ? 0.16 : 0.2, rows, { eq: true }), groups(S, function (i, j) { return D('s' + i + j, cell(S)); })], { eq: true, tgap: 0.6, wider: 1.4 }));
     await S.drag({
       blocks: range(6, function (i) { return 'g' + i; }), boxes: ['s00', 's10', 's20', 's01', 's11', 's21'], need: 6,
       group: function (b) { return ['s' + b.charAt(1) + '0', 's' + b.charAt(1) + '1']; }, name: function (b) { return T(KINDS[+b.charAt(1)]); },
@@ -626,12 +650,12 @@
      (js/learn/lesson.js: aside). k: the block, name: its group */
   L.apart = function (k, expr, name) {
     var list = split(expr);
-    return V(0.6, [Tile(k, expr, { size: 'main' }), H(0.55, list.map(function (e, i) { return Tile('q' + i, e, { from: [k, 'term:' + i], hide: true }); }), { eq: true, tall: 'h', tgap: 0.3 }), W('qn', T('wUnlikeTerms')[list.length], { s: 0.66, hide: true, phone: { s: 0.6 } }), W('qk', name, { s: 0.92, weight: 700, color: C.key, hide: true, phone: { s: 0.76 } })], { tgap: 0.45 });
+    return V(0.46, [Tile(k, expr, { size: 'main', min: 4.6, phone: { min: 3.4 } }), H(0.42, list.map(function (e, i) { return Tile('q' + i, e, { from: [k, 'term:' + i], hide: true }); }), { eq: true, full: true, tall: 'h', tgap: 0.25 }), W('qn', T('wUnlikeTerms')[list.length], { s: 0.7, hide: true, phone: { s: 0.6 } }), W('qk', name, { s: 0.92, weight: 700, color: C.key, hide: true, phone: { s: 0.76 } })], { eq: true, tgap: 0.45, wider: 1.7 });
   };
   slide(97, 's97All', async function (S) {
     // each block stays in the box it was put in; otherwise they stand as on the storyboard
     var put = [[1, 3], [5, 2], [0, 4]].map(function (two) { var t = S.tileOf('g' + two[0]); return t && /1$/.test(t.home || '') ? [two[1], two[0]] : two; });
-    S.scene(groups(S, function (i, j) { var k = put[i][j]; return Tile('g' + k, GROUPS[k][0], Object.assign(cell(S), S.tall ? { size: 'part', fs: S.long ? 0.58 : 0.56 } : { h: 1.35, fs: 0.84 })); }));
+    S.scene(groups(S, function (i, j) { var k = put[i][j]; return Tile('g' + k, GROUPS[k][0], Object.assign(cell(S), S.tall ? { size: 'part', fs: S.long ? 0.66 : 0.56 } : { h: 1.5, fs: 0.96 })); }, { higher: 1.8 }));
     S.face.mood('glad');
     await S.wait(0.7); S.bloom();
     await S.wait(0.8);
@@ -641,8 +665,8 @@
   slide(99, 's99Recap', async function (S) {
     /* last: with the last line under them */
     function pic(last) {
-      var row = H(0.55, KNOW.map(function (q, i) { return V(0.26, [Tile(q[0], q[1], { size: 'three', hide: !last }), W('c' + q[0], T('wUnlikeTerms')[i + 1], { s: 0.5, hide: !last, phone: { s: 0.48 } }), W('k' + q[0], T(KINDS[i]), { s: 0.7, weight: 700, color: C.key, hide: !last, phone: { s: 0.6 } })]); }), { eq: true, tall: 'v', tgap: 0.34 });
-      return last ? V(0.6, [row, R('line', { w: 11.4, hide: true, phone: { w: 5.6 } }), W('e', words(S, 'wCombine'), { s: 0.56, hide: true, phone: { s: 0.52 } })], { tgap: 0.4 }) : row;
+      var row = three(KNOW.map(function (q) { return q.concat({ hide: !last }); }), function (q, i) { return [W('c' + q[0], T('wUnlikeTerms')[i + 1], { s: 0.56, hide: !last, phone: { s: 0.48 } }), W('k' + q[0], T(KINDS[i]), { s: 0.8, weight: 700, color: C.key, hide: !last, phone: { s: 0.62 } })]; }, { tgap: 0.34 });
+      return last ? V(0.44, [row, R('line', { w: 11.4, hide: true, phone: { w: 5.6 } }), W('e', words(S, 'wCombine'), { s: 0.6, hide: true, phone: { s: 0.52 } })], { beside: true, tgap: 0.4, higher: 1.5 }) : row;
     }
     S.scene(pic());
     await S.over(); await S.wait(0.2);
@@ -663,6 +687,6 @@
 
   /* What the lesson leaves on the board: three blocks of the gate, which then go back to it (js/learn/transition.js). */
   L.last = function () {
-    return H(0.55, ['3x', 'x+2', 'x+y+2'].map(function (e, i) { return Tile('b' + i, e, { was: 'z' + i, size: 'three' }); }), { eq: true, tall: 'v', tgap: 0.35 });
+    return three(['3x', 'x+2', 'x+y+2'].map(function (e, i) { return ['b' + i, e, 0, { was: 'z' + i }]; }));
   };
 })();

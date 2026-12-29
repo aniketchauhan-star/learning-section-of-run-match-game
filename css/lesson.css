@@ -3,7 +3,9 @@
    them (only their transform and opacity). The colours are the game's own: parchment and dark brown for what
    is read, gold for what is tapped (css/game.css, js/learn/pieces.js: COLOR); words in the game's letters
    (css/game.css), mathematics as on the blocks. */
-:root{--sheet:#fbf0d2;--brown:#3b2310;--gold:#f0c674;--glow:#ffe08a;--deep:#4a2905;--dark:#2a1408}
+:root{--sheet:#fbf0d2;--brown:#3b2310;--gold:#f0c674;--glow:#ffe08a;--deep:#4a2905;--dark:#2a1408;
+  /* what a phone's notch, its rounded corners and its bar at the foot take from the screen (js/learn/board.js: sizes) */
+  --safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px);--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
 #lesson{position:fixed;inset:0;z-index:3;pointer-events:none;visibility:hidden}
 #lesson.in{visibility:visible}
 /* the words on the scroll */
@@ -35,7 +37,7 @@
 #list button+button::before{content:"";position:absolute;left:10px;right:10px;top:0;height:1px;background:rgba(110,66,20,.26)}
 #list.side{display:flex}#list.side button{flex:1 0 auto;width:auto;min-width:56px;padding:0 .8em}#list.side button+button::before{left:0;right:auto;top:8px;bottom:8px;width:1px;height:auto}
 #list button:hover,#list button:focus-visible{background:#f3c55c;color:#33190a;outline:none}
-/* on the step, on the right: Back, Pause and Next */
+/* below on the right: Back, Pause and Next */
 #bar{position:absolute;display:flex;align-items:center;justify-content:flex-end;gap:calc(var(--b)*.24)}
 #bar button{position:relative;flex:none;width:var(--b);height:var(--b);padding:0;display:grid;place-items:center;border-radius:30%;border:max(2px,calc(var(--b)*.045)) solid #ecd287;color:#f8e4a9;background:linear-gradient(#5e3319,#2a1306);box-shadow:inset 0 1px 0 1px rgba(160,100,50,.35),0 0 0 1.5px rgba(40,20,8,.55),0 4px 8px rgba(20,8,0,.5);cursor:pointer;pointer-events:auto;transition:filter .08s,opacity .25s}
 #bar button svg{width:52%;height:52%}
@@ -45,16 +47,21 @@
 #bar button[disabled]{opacity:.55;cursor:default;filter:none}
 #bar #nextBtn{color:#2c1604;background:linear-gradient(#fdeeb6,#f6d078 52%,#e6a544);border-color:#fdf5d4;box-shadow:inset 0 0 0 1.5px rgba(190,125,45,.45),0 0 0 1.5px rgba(90,54,16,.6),0 4px 8px rgba(20,8,0,.5)}
 #bar #nextBtn:hover{filter:brightness(1.07)}
-/* (the two buttons above look the same as long as the lesson is there) */
-#lesson.in~#topRight .round{border:2.5px solid #ecd287;background:linear-gradient(#5e3319,#2a1306);color:#f8e4a9;box-shadow:inset 0 1px 0 1px rgba(160,100,50,.35),0 0 0 1.5px rgba(40,20,8,.55),0 4px 8px rgba(20,8,0,.5)}
-@media (min-width:900px) and (min-height:520px){#lesson.in~#topRight{gap:12px;right:max(24px,env(safe-area-inset-right))}#lesson.in~#topRight .round{width:56px;height:56px}#lesson.in~#topRight .round svg{width:27px;height:27px}}
+/* The two round buttons, sound and all slides, look the same as long as the lesson is there. They are beside the scroll; on a
+   screen higher than wide below on the left, in a line with the others (js/learn/page.js: corner). */
+#lesson.in~#topRight{right:var(--round-x);top:var(--round-y);gap:calc(var(--round-size)*.2);z-index:2}
+#lesson.in.tall~#topRight{right:auto;left:var(--round-x)}
+#lesson.in~#topRight #nodes{display:none}
+#lesson.in~#topRight .round svg{width:48%;height:48%}
+#lesson.in~#topRight .round{width:var(--round-size);height:var(--round-size);border:2.5px solid #ecd287;background:linear-gradient(#5e3319,#2a1306);color:#f8e4a9;box-shadow:inset 0 1px 0 1px rgba(160,100,50,.35),0 0 0 1.5px rgba(40,20,8,.55),0 4px 8px rgba(20,8,0,.5)}
 #pauseBtn .go{display:none}#pauseBtn.stopped .go{display:block}#pauseBtn.stopped .st{display:none}
 #paused{position:absolute;inset:0;margin:auto;width:max-content;height:64px;display:none;align-items:center;gap:12px;padding:0 30px;border-radius:20px;border:2px solid var(--gold);background:linear-gradient(#5c3417,#34190a);color:#ffe9bd;font:700 25px/1 var(--font);pointer-events:auto;cursor:pointer;box-shadow:inset 0 0 0 1.5px rgba(38,16,4,.7),0 14px 34px rgba(0,0,0,.55)}
 #paused svg{width:26px;height:26px}
 #lesson.paused #paused{display:flex}
 /* every slide, to jump to */
-#menu{position:fixed;right:max(14px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 56px);z-index:11;width:min(430px,calc(100vw - 28px));box-sizing:border-box;max-height:calc(100vh - 96px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px;border-radius:16px;border:2px solid var(--gold);background:rgba(43,21,8,.98);box-shadow:0 18px 44px rgba(0,0,0,.6);opacity:0;visibility:hidden;pointer-events:none;scrollbar-width:thin;scrollbar-color:rgba(240,198,116,.55) transparent}
+#menu{position:fixed;right:var(--round-x);top:calc(var(--round-y) + var(--round-size) + 10px);z-index:11;width:min(430px,calc(100vw - 2*var(--round-x)));box-sizing:border-box;max-height:calc(100vh - var(--round-y) - var(--round-size) - 24px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px;border-radius:16px;border:2px solid var(--gold);background:#2b1508;box-shadow:0 18px 44px rgba(0,0,0,.6);opacity:0;visibility:hidden;pointer-events:none;scrollbar-width:thin;scrollbar-color:rgba(240,198,116,.55) transparent}
 #menu.in{pointer-events:auto}
+#lesson.tall~#menu{right:auto;left:var(--round-x);top:auto;bottom:calc(var(--round-up) + 10px);max-height:calc(var(--round-y) - 24px)}
 #menu h2{margin:12px 10px 5px;font:700 16px/1.2 var(--font);color:var(--glow)}
 #menu h2:first-child{margin-top:6px}
 #menu button{display:flex;gap:11px;width:100%;padding:8px 10px;border:0;border-radius:9px;background:none;color:#fbeccb;font:500 15px/1.28 var(--font);text-align:left;cursor:pointer;transition:background .08s}

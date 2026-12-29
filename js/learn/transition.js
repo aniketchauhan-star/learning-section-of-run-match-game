@@ -3,9 +3,9 @@
    play()   The glowing block comes out of the gate, turns and flies towards us, while its neighbours go dark
             and sink back. Light spreads from it in a ring; where it has passed, the temple is out of focus and
             runes light up and fade. In front of that the lesson's place puts itself together: a wall comes up,
-            the way the gate itself does, with the step before it; the pillars close in at both sides, the frieze
-            comes down on them and the stone face after it; the plants grow, the block settles on the wall as the
-            first thing of the lesson, and the face opens its eyes.
+            the way the gate itself does, the frieze comes down on it and the stone face after it; a golden line
+            runs round the edge, the block settles on the wall as the first thing of the lesson, and the face
+            opens its eyes.
    back()   All that goes the way it came, the temple comes into focus again, and the lesson's last three
             blocks fly home into the gate.
 
@@ -91,16 +91,13 @@
         .to(O, { z: 1, duration: 1.7, ease: EZ.INOUT }, 0.6)
       // the wall and what belongs to it: what comes to rest on stone is heard, and raises a little dust
         .to(at, { wall: 1, duration: 0.95, ease: EZ.OUT }, 1.25)
-        .to(at, { step: 1, duration: D.REVEAL, ease: EZ.OUT }, 1.6)
-        .to(at, { sides: 1, duration: D.REVEAL, ease: EZ.OUT }, 1.7)
-        .to(at, { lintel: 1, duration: D.REVEAL, ease: EZ.OUT }, 1.92)
-        .to(head.v, { down: 1, duration: D.REVEAL, ease: EZ.OUT }, 2.1)
-        .to(at, { green: 1, duration: D.REVEAL, ease: EZ.OUT }, 2.25);
+        .to(at, { frieze: 1, duration: D.REVEAL, ease: EZ.OUT }, 1.75)
+        .to(at, { line: 1, duration: D.REVEAL + D.SLOW, ease: EZ.INOUT }, 1.9)
+        .to(head.v, { down: 1, duration: D.REVEAL, ease: EZ.OUT }, 2.05);
       sound(tl, 1.25, 'rumble', { volume: 0.4 });
-      sound(tl, 1.85, 'tile_drop', { volume: 0.55, rate: 0.7 });
-      sound(tl, 2.18, 'tile_drop', { volume: 0.9, rate: 0.55 });
-      dust(1.85, function (q) { return q.foot; });
-      dust(2.18, function (q) { return q.outH - 0.6; });
+      sound(tl, 2.0, 'tile_drop', { volume: 0.85, rate: 0.55 });
+      sound(tl, 2.05, 'rune_light', { volume: 0.22, rate: 1.25 });
+      dust(2.0, function (q) { return q.outH - q.frieze; });
       tl.call(function () { O.board.face.wake(); }, null, 2.7);
       tl.to({}, { duration: D.NORMAL }, 2.85);             // (a breath)
       // Skip, once the gems beside it have faded: it takes their place
@@ -128,11 +125,9 @@
       });
       // the wall and what belongs to it, the way it came
       sound(tl, 0.2, 'rumble', { volume: 0.35 });
-      tl.to(at, { green: 0, duration: D.NORMAL, ease: EZ.IN }, 0.05)
+      tl.to(at, { line: 0, duration: D.SLOW, ease: EZ.INOUT }, 0)
         .to(O.head.v, { down: 0, duration: D.SLOW, ease: EZ.IN }, 0.1)
-        .to(at, { lintel: 0, duration: D.SLOW, ease: EZ.IN }, 0.24)
-        .to(at, { sides: 0, duration: D.SLOW, ease: EZ.IN }, 0.34)
-        .to(at, { step: 0, duration: D.SLOW, ease: EZ.IN }, 0.4)
+        .to(at, { frieze: 0, duration: D.SLOW, ease: EZ.IN }, 0.26)
         .to(at, { wall: 0, duration: D.REVEAL, ease: EZ.IN }, 0.4)
         .to(O, { k: 0, z: 0, duration: D.REVEAL, ease: EZ.INOUT }, 0.6);
     });

@@ -154,12 +154,12 @@
     if (this.marks.some(function (m) { return m.id === id && !m.dead; })) return this;
     var S = MARKS[style], runs = [];
     ids.forEach(function (i) { var r = runs[runs.length - 1]; if (r && r[1] === i - 1) r[1] = i; else runs.push([i, i]); });
-    var mark = { id: id, ids: ids, style: style, boxes: [] };
+    var mark = { id: id, ids: ids, style: style, boxes: [] }, tail = this.toks.some(function (t) { return t.a.k === 'var' && /[gjpqy]/.test(t.a.t); }) ? 0.11 : 0;      // (all of a block's fields reach down as far as the tail of its letters)
     if (S) runs.forEach(function (r) {
       var a = self.toks[r[0]].a, b = self.toks[r[1]].a, m = nine(PIC.box(), S.box, 3), it = new Item(null);
       var x0 = a.x - 0.07, x1 = b.x + b.w + 0.07 + (b.k === 'var' ? 0.03 : 0), tall = false;
       for (var q = r[0]; q <= r[1]; q++) if (self.toks[q].a.k === 'pow') tall = true;
-      it.x = (x0 + x1) / 2; it.w = x1 - x0; it.h = tall && r[0] === r[1] ? 0.66 : 1.06; it.y = tall && r[0] === r[1] ? 0.36 : 0.02;
+      it.x = (x0 + x1) / 2; it.w = x1 - x0; tall = tall && r[0] === r[1]; it.h = tall ? 0.66 : 1.06 + tail; it.y = tall ? 0.36 : 0.02 - tail / 2;
       it.v = { s: 0.7, o: 0 }; it.m = m; m.position.set(it.x, it.y, 0);
       it.draw = function () { sizeNine(m.geometry, it.w * it.v.s, it.h * it.v.s, 0.13, 0.27); };
       it.to({ o: 1 }, { dur: D.FAST, delay: delay, ease: EZ.OUT }); it.to({ s: 1 }, { dur: D.SLOW, delay: delay, ease: EZ.POP });

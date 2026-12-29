@@ -1,6 +1,6 @@
 /* Rune Match learning section: what lies on the page over the wall: the words on the scroll, the
-   touch areas over the blocks, the list that opens from a box, the pointing hand, and the buttons on the
-   step. Its styles are in css/lesson.css, its motions in js/motion.js, its words in locales/locales.json. */
+   touch areas over the blocks, the list that opens from a box, the pointing hand, and the buttons.
+   Its styles are in css/lesson.css, its motions in js/motion.js, its words in locales/locales.json. */
 (function () {
   'use strict';
   var RM = window.RM, U = RM.util, L = RM.learn, M = RM.motion;
@@ -8,7 +8,7 @@
   P.el = {};
 
   P.init = function () {
-    ['menuBtn', 'menu', 'hand', 'lesson', 'say', 'sayText', 'sayGauge', 'hits', 'list', 'bar', 'backBtn', 'pauseBtn', 'nextBtn', 'faceBtn', 'paused'].forEach(function (id) { P.el[id] = $(id); });
+    ['topRight', 'menuBtn', 'menu', 'hand', 'lesson', 'say', 'sayText', 'sayGauge', 'hits', 'list', 'bar', 'backBtn', 'pauseBtn', 'nextBtn', 'faceBtn', 'paused'].forEach(function (id) { P.el[id] = $(id); });
     ['backBtn', 'pauseBtn', 'nextBtn', 'menuBtn', 'paused'].forEach(function (id) { M.press(P.el[id]); });
   };
   function px(v) { return Math.round(v) + 'px'; }
@@ -121,7 +121,7 @@
     e.classList.add('in');
     w = e.offsetWidth;
     var x = U.clamp(r.x + r.w / 2 - w / 2, 6, W - w - 6), back = P.el.backBtn.getBoundingClientRect(), over = x + w + 8 - back.left;
-    if (side && y + h > back.top && over > 0 && over < w * 0.35 && x - over >= 6) x -= over;      // beside the buttons on the step, not on them, as long as it stays under its box
+    if (side && y + h > back.top && over > 0 && over < w * 0.35 && x - over >= 6) x -= over;      // beside the buttons, not on them, as long as it stays under its box
     e.style.left = x + 'px'; e.style.top = y + 'px';
     M.openModal(e, { transformOrigin: y < r.y ? '50% 100%' : '50% 0%' });
     P.list = o;
@@ -146,11 +146,19 @@
   };
 
   /* ---------------- the buttons ----------------
-     The bar's upper edge, its height and its two ends, in pixels. */
+     The bar's upper edge, its height and its two ends, in pixels. Returns the size of its buttons. */
   P.ledge = function (y, h, x0, x1) {
-    var s = P.el.bar.style;
+    var s = P.el.bar.style, b = Math.round(U.clamp(h, 38, x1 - x0 < 470 ? 48 : 84));
     s.left = x0 + 'px'; s.width = (x1 - x0) + 'px'; s.top = y + 'px'; s.height = h + 'px';
-    s.setProperty('--b', Math.round(U.clamp(h, 38, x1 - x0 < 470 ? 48 : 84)) + 'px');
+    s.setProperty('--b', b + 'px');
+    return b;
+  };
+  /* The two round ones: y: their middle, x: how far they are from the right, r: their size. Where the screen is higher than
+     wide they are on the left, in a line with the others, and the list of slides opens upwards. */
+  P.corner = function (y, x, r, tall) {
+    var s = document.body.style, set = { size: Math.round(r), x: Math.round(x), y: Math.round(Math.max(4, y - r / 2)), up: Math.round(window.innerHeight - y + r / 2) };
+    for (var k in set) s.setProperty('--round-' + k, set[k] + 'px');
+    P.el.lesson.classList.toggle('tall', !!tall);
   };
   P.paused = function (on) {
     var b = P.el.pauseBtn, name = T(on ? 'btnContinue' : 'btnPause');

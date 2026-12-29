@@ -9,7 +9,7 @@
      O.wave   { x, y, r, e }: the ring of light that spreads over the still picture and takes it out of
               focus: its middle (0 to 1 of the screen, from the lower left), its radius (in heights of the
               screen) and its strength; null: there is none
-     O.at     how far each part of the wall is in its place (Board.pose in js/learn/board.js)
+     O.at     how far the wall, its golden line and the frieze are in their place (Board.pose in js/learn/board.js)
      O.head   where the face and its scroll are; header() sends them there
    Lengths are board units; (0, 0) is the middle of the screen, the wall is the plane z = 0. */
 (function () {
@@ -109,14 +109,14 @@
     this.back = new Backdrop(renderer);
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(26, 1, 1, 160);
-    // the light of the jungle outside, but more from the front: no long shadow of the cornice over the wall
+    // the light of the jungle outside, but more from the front
     this.scene.add(new THREE.HemisphereLight('#d6ecff', '#9a8650', 0.72));
     var sun = new THREE.DirectionalLight('#fff0cf', 1.4);
     sun.position.set(-11, 17, 24);                                       // (the blocks draw their own soft shadows, js/learn/pieces.js)
     this.scene.add(sun); this.scene.add(sun.target);
     this.front = new THREE.Group(); this.scene.add(this.front);      // what flies between the gate and the wall; its origin is the middle of the picture
     this.k = 0; this.z = 0; this.wave = null; this.board = null; this.t = 0;
-    this.at = { wall: 1, step: 1, sides: 1, lintel: 1, green: 1 };
+    this.at = { wall: 1, line: 1, frieze: 1 };
     this.head = { v: { a: 0, b: 0, h: 1, side: 0, open: 0, big: 0, down: 1 }, state: 'none', dirty: false };
   }
   var O = Overlay.prototype;
@@ -198,9 +198,19 @@
     for (var i = 0; i < n; i++) RM.fx.dust(new V3((Math.random() - 0.5) * 2 * x, D.base + y, 0.4), { count: 2, size: [0.4, 1.0], speed: [0.3, 1.1], color: '#d8bf98', alpha: 0.32 });
   };
 
+  /* The dark corners of the game's picture (css/game.css: #vignette) lie over everything: they go as the wall comes, and
+     come back as it goes. */
+  O.corners = function () {
+    var k = this.board && this.board.g.visible ? this.at.wall : 0;
+    if (k === this.covered) return;
+    this.covered = k;
+    document.getElementById('vignette').style.opacity = k ? String(1 - k) : '';
+  };
+
   /* ---------------- drawing ---------------- */
   O.update = function (dt) {
     this.t += dt;
+    this.corners();
     if (!this.board || !this.board.g.visible) return;
     if (this.head.dirty) { this.head.dirty = false; this.board.head.pose(); if (this.onHead) this.onHead(); }
     this.board.update(dt);

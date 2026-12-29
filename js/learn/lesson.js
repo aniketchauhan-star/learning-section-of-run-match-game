@@ -23,6 +23,7 @@
   R.sfx = function (name, o) { RM.sfx(name, o); };
   Object.defineProperty(R, 'tall', { get: function () { return O.board.D.tall; } });          // the screen is higher than wide
   Object.defineProperty(R, 'long', { get: function () { return !!O.board.D.long; } });        // it is a phone held upright
+  Object.defineProperty(R, 'high', { get: function () { return !!O.board.D.high; } });        // so much higher that things stand one under the other
   Object.defineProperty(R, 'face', { get: function () { return O.board.face; } });
 
   /* A line goes up on the scroll (null: none): this opens as wide as the line needs, with the face at its end, or large in
@@ -36,7 +37,7 @@
   /* The sheet for a line, and where its words stand on the screen. */
   function sheet(key) {
     var B = O.board.D, u = O.unit, big = !!(run && run.s && run.s.center), tall = B.tall, Q = L.Board;
-    var m = P.measure(key, { size: u * (big ? (tall ? 0.6 : 0.74) : tall ? (B.long ? 0.46 : 0.42) : 0.424), room: Q.room(B, big) * u, one: big ? 0.9 : tall ? 1 : 0.94, rows: big ? 3 : tall ? 3 : 2 });
+    var m = P.measure(key, { size: u * (big ? (tall ? 0.66 : 1.0) : tall ? (B.long ? 0.46 : 0.42) : 0.424 * RM.util.clamp(50 / u, 1, 1.25)), room: Q.room(B, big) * u, one: big ? 0.9 : tall ? 1 : 0.94, rows: big ? 3 : tall ? 3 : 2 });
     var h = m.h / u, q = Q.sheet(B, m.w / u, big ? h : Math.max(tall ? 0.9 : 1.0, h + (tall ? 0.28 : 0.42)), big);
     q.big = big; q.m = m; q.at = O.px(q.t, q.y - B.cy);
     return q;
@@ -359,8 +360,9 @@
   /* ---------------- where everything lies on the screen ---------------- */
   function place() {
     var B = O.board.D, half = B.outW / 2 - B.edge, t = O.px(-half, B.low - B.cy), b = O.px(half, B.low - B.cy - B.bar);
-    // the buttons, on the step
-    P.ledge(t.y, b.y - t.y, t.x, b.x);
+    // Back, Pause and Next below on the right; sound and the list of slides beside the scroll (or below on the left)
+    var size = P.ledge(t.y, b.y - t.y, t.x, b.x);
+    P.corner(O.px(0, B.round - B.cy).y, t.x, size * (B.tall ? 1 : L.Board.SMALL), B.tall);
     tapFace();
   }
   /* The place of the face, for whoever wants to hear the line again. */
@@ -371,9 +373,9 @@
   /* The lesson's things on the page come in, or go. */
   function reveal() {
     P.el.lesson.classList.add('in'); P.el.menuBtn.hidden = false; shown = true; RM.input.off = true;
-    M.enter([P.el.bar, P.el.menuBtn]);
+    M.enter([P.el.bar, P.el.topRight]);
   }
-  function hide() { P.el.lesson.classList.remove('in'); P.el.menuBtn.hidden = true; shown = false; RM.input.off = false; }
+  function hide() { P.el.lesson.classList.remove('in'); P.el.menuBtn.hidden = true; shown = false; RM.input.off = false; M.enter(P.el.topRight); }
 
   /* ---------------- the list of all slides ---------------- */
   function menuOpen() { return P.el.menu.classList.contains('in'); }
@@ -392,7 +394,7 @@
       m.appendChild(b);
     });
     m.classList.add('in'); P.el.menuBtn.setAttribute('aria-expanded', 'true');
-    M.openModal(m, { transformOrigin: '100% 0%' });
+    M.openModal(m, { transformOrigin: O.board.D.tall ? '0% 100%' : '100% 0%' });
     if (now) { m.scrollTop = now.offsetTop - m.clientHeight / 2; now.focus({ preventScroll: true }); }
   }
 
@@ -440,12 +442,12 @@
   };
   /* The board is a new one (the first, or for a new size of the screen). */
   X.fit = function (first) {
-    var turned = !first && turn !== O.board.D.tall; turn = O.board.D.tall;
+    var B = O.board.D, shape = ['tall', 'long', 'high', 'square'].filter(function (k) { return B[k]; }).join(), turned = !first && turn !== shape; turn = shape;
     if (!first) { stage.move(); P.closeList(); }
     if (shown) O.board.face.wake();
     if (P.said && shown) { var q = sheet(P.said); O.header(q.big ? 'center' : 'line', true, q); P.place(q.at.x, q.at.y, q.m); }
     place();
-    // the screen has been turned: its slide is set anew, as it is laid out for the other shape
+    // the screen has another shape (it has been turned): its slide is set anew, as it is laid out for that one
     if (turned && shown && run && run.s.n) start(at);
   };
   X.update = function (dt) {

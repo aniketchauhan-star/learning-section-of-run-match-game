@@ -1,11 +1,13 @@
 /* Rune Match learning section: the place where the lesson is told.
-   A wall of the temple, in the light that falls through the trees: above it the game's red and golden frieze and a cream
-   cornice, at both sides the pillars of the gate itself, below a cream step with a few plants on it. In front of the wall
-   are the storyboard's stone face, which speaks the lesson, and the scroll with what it says.
+   A calm wall of dark stone, lit where the lesson stands. Nothing is on it but the lesson, so that the expressions are
+   what is seen: no joints, no pillars, no plants. The temple is at its edge only: the game's red and golden frieze above,
+   and all round a narrow border of the gate's golden stone, with the thin golden line and the stepped corners that the
+   gate's own panel has. In front of the wall are the storyboard's stone face, which speaks the lesson, and the scroll with
+   what it says.
 
-   Its parts (wall, step, left, right, lintel, green: the plants) are groups of their own; at says how far each is in its
-   place, 0 (out of the picture) to 1, and pose() puts them there. The face and the scroll belong to the Head: where they
-   are is kept by the overlay (js/learn/overlay.js: header), so that they stay where they are when a new wall is built.
+   at says how far things are in their place, 0 to 1: wall and frieze (0: out of the picture), line (how much of the golden
+   line has been drawn); pose() puts them there. The face and the scroll belong to the Head: where they are is kept by the
+   overlay (js/learn/overlay.js: header), so that they stay where they are when a new wall is built.
 
    Lengths are board units. The group's origin is at the foot of the screen, in the middle; the wall is the plane z = 0
    and fills the screen. What stands in front of it (the head, HEAD_Z) is measured as it is seen: at the size and the
@@ -15,48 +17,61 @@
   'use strict';
   var RM = window.RM, U = RM.util, T = RM.tex, L = RM.learn, M = RM.motion;
   var LENS = Math.tan(THREE.MathUtils.degToRad(13));              // half of what the overlay's camera sees (js/learn/overlay.js)
-  var HEAD_Z = 1.35;
+  var HEAD_Z = 1.35, SMALL = 0.9;                                  // SMALL: the size of the two round buttons beside the scroll, against Back, Pause and Next
   var LAYER = { shadow: 20, paper: 21, roll: 22, dark: 23, face: 24 };             // the head is drawn last, one thing over the other
   var FACE = { mid: 836, foot: 166.5, wide: 161 };                                // the face in the storyboard's picture, in its pixels: its middle, the foot of its chin, its width
 
-  /* What stands where on a screen of w x h pixels.
+  /* What a phone's notch, its rounded corners and its bar at the foot take from the screen, in pixels (css/lesson.css). */
+  function notch() {
+    var s = window.getComputedStyle(document.documentElement);
+    function px(name) { return parseFloat(s.getPropertyValue('--safe-' + name)) || 0; }
+    return { left: px('left'), right: px('right'), top: px('top'), bottom: px('bottom') };
+  }
+  /* What stands where on a screen of w x h pixels. The edge is narrow: all the rest is for the lesson.
        outW, outH  the screen                 u        a pixel of the screen, in board units
-       side        how much of the screen a pillar takes on each side
-       foot        the wall's foot: here the step begins
-       bar, low    how high the buttons are, and how high they reach; barX: how far they reach from the right
+       tall        it is higher than wide: so much that things stand one under the other: high; a phone held upright: long
+       square      the room for the lesson is not much wider than high: a tablet, however it is held
+       frieze      how high the frieze is     rim      how far the golden line is from the edges, and from the frieze
+       edge        how far the buttons stay from the right and the left
+       bar, low    how high Back, Pause and Next are, and how high they reach; barX: how far they reach from the right
+       round       the middle of the two round buttons (sound, all slides), from the foot of the screen: beside the
+                   scroll; on a screen that is higher than wide in a line with the others, on the left
        cy          the middle of the lesson's picture, from the foot of the screen: the 0, 0 of everything on the wall
        x1, y0, y1  the room for it: to both sides, down and up, from cy; y0b: down to just above the buttons
-       edge        how far the buttons stay from the right and the left
        face        { s: the size of one of its pixels at the scroll's end; mid: { y: of its upper edge, s }: in the middle,
                    when nothing is written }
        scroll      where it may be. line: { left, right: as far as it may reach, y: its middle, top: as high as it may reach };
                    big: the one in the middle, for a line that stands alone. How wide and high it is comes from its words (sheet) */
   function sizes(w, h) {
-    var aspect = w / h, tall = aspect < 1.02, d = { tall: tall }, u, s, x, top;
+    var aspect = w / h, tall = aspect < 1.02, d = { tall: tall }, u, s, top, free, safe, side;
     if (tall) { d.outW = 7.9; d.outH = d.outW / aspect; } else { d.outH = Math.max(9.136, 12.2 / aspect); d.outW = d.outH * aspect; }
     u = d.u = d.outH / h;
     d.dist = d.outH / 2 / LENS * 0.998;                          // (the camera is a hair closer than it has to be, so that no line of the scene behind shows at the edges)
-    d.long = tall && d.outH > 13;                              // a phone held upright
-    d.side = tall ? 0.12 : U.clamp((d.outW - 13.4) / 2, 0.2, 1.42);
-    d.foot = tall ? 0.5 : 0.72;
+    d.long = tall && d.outH > 13; d.high = tall && d.outH > 9.4;
+    d.frieze = tall ? 0.26 : 0.3; d.rim = tall ? 0.12 : 0.15;
     d.bar = tall ? (d.long ? 1.0 : 0.74) : U.clamp(62 * u, 0.72, 1.2);
-    d.edge = tall ? 0.32 : 0.42;
-    d.low = (tall ? 0.28 : 0.26) + d.bar;
+    // (a phone's notch and its rounded corners: nothing goes there)
+    safe = notch(); side = Math.max(safe.left, safe.right) * u;
+    d.edge = Math.max(tall ? 0.34 : 0.38, side + 0.1);
+    d.low = Math.max(0.34, safe.bottom * u + 0.1) + d.bar;
     d.barX = d.outW / 2 - d.edge - 3.48 * d.bar - 0.25;
 
-    s = tall ? (d.long ? 0.0078 : 0.0066) : 0.0066;
+    s = tall ? (d.long ? 0.0078 : 0.0066) : 0.0070;
     d.face = { s: s, wide: FACE.wide * s, mid: { y: d.outH - 0.06, s: s * 1.2 } };
-    /* (under the two round buttons on a tall screen, beside them on a wide one) */
-    var top0 = tall ? Math.max(d.long ? 1.24 : 0.8, 62 * u) : 0, free = d.outW / 2 - (tall ? 0.2 : 0.3);
+    free = d.outW / 2 - Math.max(tall ? 0.22 : 0.3, side);
+    top = d.outH - safe.top * u;
     d.scroll = {
-      line: { left: -free, right: tall ? free - 0.06 : d.outW / 2 - Math.min(154, 0.24 * w) * u - 0.22, y: tall ? d.outH - top0 - (d.long ? 0.8 : 0.6) : d.outH - 1.16, high: tall ? 2.1 : 1.0, top: tall ? d.outH - top0 - 0.26 : d.outH }
+      line: tall ? { left: -free, right: free - 0.06, y: top - (d.long ? 1.19 : 1.12), top: top - 0.5 }
+        : { left: -free, right: d.outW / 2 - d.edge - 2.2 * SMALL * d.bar - 0.3, y: top - 0.98, top: top }
     };
-    top = d.scroll.line.y - d.scroll.line.high / 2 - (tall ? 0.26 : 0.42);          // (the lesson keeps clear of the scroll)
-    d.cy = (d.foot + (tall ? 0.16 : 0.34) + top) / 2;
-    d.y1 = top - d.cy; d.y0 = -d.y1; d.y0b = d.low + 0.16 - d.cy;
-    if (tall) d.y0 = d.y0b;
-    d.x1 = d.outW / 2 - (tall ? (d.long ? 0.38 : 0.5) : d.side + U.clamp(d.side * 0.75, 0.72, 1.05));
-    d.scroll.big = { half: tall ? d.outW / 2 - 0.24 : Math.min(5.4, d.outW / 2 - 0.9), y: d.cy + (tall ? 0.35 : 0.1) };
+    d.round = tall ? d.low - d.bar / 2 : d.scroll.line.y;
+    // (the lesson keeps clear of the scroll, also of one with three rows)
+    top = tall ? d.scroll.line.top - (d.long ? 2.08 : 1.9) : d.scroll.line.y - 1.04;
+    d.cy = ((tall ? d.low + 0.16 : Math.max(0.46, safe.bottom * u + 0.1)) + top) / 2;
+    d.y1 = top - d.cy; d.y0 = -d.y1; d.y0b = d.low + 0.2 - d.cy;
+    d.x1 = d.outW / 2 - Math.max(tall ? 0.36 : 0.5, side + 0.1);
+    d.square = !d.long && 2 * d.x1 < 1.95 * (d.y1 - d.y0);
+    d.scroll.big = { half: tall ? d.outW / 2 - 0.24 : Math.min(7.4, d.outW / 2 - 0.9), y: d.cy + (tall ? 0.35 : 0.1) };
     d.base = -d.outH / 2;                        // where the foot is when the middle of the screen is at 0
     d.mid = d.base + d.cy;                       // and the middle of the picture
     return d;
@@ -96,102 +111,42 @@
     }
     return (loading = Promise.all([get('face'), get('stone')]).then(function (t) { sheet = t[0]; L.pictures.stone = t[1]; }));
   }
-  /* What the wall is made of. From the game: { gate: the materials of the gate (js/gate.js: mats), plants: those of the
-     jungle (js/world.js: flora) }. Its own things are made once and stay for every later wall. */
-  var game = {}, own = null;
-  function dress(o) { game = o; }
-  function keep(m) { m.userData.keep = true; return m; }
-  function mine() {
-    if (own) return own;
-    own = {
-      leaves: leafShade(),
-      frieze: keep(new THREE.MeshStandardMaterial({ map: T.meander({ bg: '#b5452c', line: '#6d1f10', hi: '#f7cf83' }), roughness: 0.85 })),
-      band: keep(new THREE.MeshStandardMaterial({ color: '#a8431f', roughness: 0.6 })),
-      cream: keep(new THREE.MeshStandardMaterial({ color: '#f3dcaa', roughness: 0.85 })),
-      pillar: null,                                              // the gate's, in more light (Board)
-      stone: keep(new THREE.MeshStandardMaterial({ color: '#c98a4a', roughness: 0.9 }))
-    };
-    var sill = T.stone({ w: 1024, h: 256, rows: 1, cols: 3, base: '#f1dfb4', seed: 8, moss: 0.06, mossColor: '#c9bf86', mortar: '#8d7448', mortarW: 3, bevel: 6, grain: 0.2, vary: 0.05, cracks: 2 });
-    own.sill = keep(new THREE.MeshStandardMaterial({ map: sill.map, bumpMap: sill.bump, bumpScale: 0.02, roughness: 0.85 }));
-    own.sill.color.setRGB(1.12, 1.14, 1.3);
-    own.dim = keep(new THREE.MeshBasicMaterial({ color: '#241003', transparent: true, depthWrite: false, toneMapped: false, vertexColors: true }));
-    return own;
-  }
-
-  /* The shade of leaves that falls on the wall: small, so that it is soft when it is drawn large. */
-  function leafShade() {
-    var n = 128, A = T.canvas(n, n), c = A.ctx, rnd = U.mulberry32(5);
-    c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.fillStyle = 'rgba(255,255,255,.75)';
-    for (var i = 0; i < 46; i++) {
-      var x = rnd() * n, y = rnd() * n, a = rnd() * Math.PI, r = 9 + rnd() * 10;
-      for (var k = 0; k < 9; k++) {                               // (at the edges it goes on at the other side)
-        c.save(); c.translate(x + (k % 3 - 1) * n, y + (Math.floor(k / 3) - 1) * n); c.rotate(a);
-        c.beginPath(); c.moveTo(-r, 0); c.quadraticCurveTo(0, -r * 0.62, r, 0); c.quadraticCurveTo(0, r * 0.62, -r, 0); c.fill();
-        c.restore();
-      }
-    }
-    return T.toTex(A.c, { linear: true });
+  /* The frieze is made once and stays for every later wall. */
+  var frieze = null;
+  function meander() {
+    if (!frieze) { frieze = new THREE.MeshStandardMaterial({ map: T.meander({ bg: '#b5452c', line: '#6d1f10', hi: '#f7cf83' }), roughness: 0.85 }); frieze.userData.keep = true; }
+    return frieze;
   }
 
   /* ---------------- the wall ----------------
-     Worked out point by point. vP: the point, from the middle of the screen. */
-  var VS = 'varying vec2 vP; uniform vec2 uAt; void main() { vP = position.xy + uAt; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }';
-  /* Its bricks are worked out too: rows of 1.0, bricks of 2.4 that are not all equally long; a light line where one catches
-     the light from above and from the left. */
+     Worked out point by point. vP: the point, from the middle of the screen. uHalf: half of the screen; uRoom: where the
+     middle of the lesson is, the foot of the frieze, how far the golden line is from the edges, and the step of its corners. */
+  var VS = 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }';
   var WALL = [
-    'varying vec2 vP; uniform sampler2D grain; uniform sampler2D leaves; uniform vec2 uHalf; uniform vec4 uRoom; uniform float uT;',
-    // (the grain of the blocks' own stone: small, and in large soft patches)
+    'varying vec2 vP; uniform sampler2D grain; uniform vec2 uHalf; uniform vec4 uRoom; uniform float uLine;',
+    // (the grain of the blocks' own stone)
     'float stone( vec2 p ) { return dot( texture2D( grain, p * vec2( 1.0, 4.0 ) ).rgb, vec3( 0.4, 0.5, 0.1 ) ) / 0.57 - 1.0; }',
-    'float rnd( float a, float b ) { return fract( sin( a * 127.1 + b * 311.7 ) * 43758.5453 ); }',
-    'float joint( float i, float row ) { return i + ( rnd( i, row ) - 0.5 ) * 0.42; }',
+    // how far a point is outside of a rectangle, and of one whose corners go in by a step n
+    'float slab( vec2 p, vec2 h ) { vec2 q = abs( p ) - h; return length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ); }',
+    'float tablet( vec2 p, vec2 h, float n ) { return min( slab( p, h - vec2( 0.0, n ) ), slab( p, h - vec2( n, 0.0 ) ) ); }',
     'void main() {',
-    '  const float W = 2.4; float H = 1.0, y = uRoom.z + 0.06 - vP.y, row = floor( y / H ), v = y - row * H;',
-    '  float n = vP.x / W + 40.0 + 0.5 * mod( row, 2.0 ) + 0.16 * rnd( row, 3.0 ), i = floor( n ), a = joint( i, row ), b = joint( i + 1.0, row );',
-    '  if ( n < a ) { i -= 1.0; b = a; a = joint( i, row ); } else if ( n > b ) { i += 1.0; a = b; b = joint( i + 1.0, row ); }',
-    // from the four edges of its brick: v from the upper one, l, r from the sides
-    '  float l = ( n - a ) * W, r = ( b - n ) * W, low = H - v, px = fwidth( vP.y ) + 1e-4;',
-    '  float gap = 0.036, d = min( min( l, r ), min( v, low ) ) - gap;',
-    '  float g = stone( vP * 0.20 + 0.37 ), big = stone( vP.yx * 0.047 + 0.11 );',
-    '  vec3 c = vec3( 0.412, 0.263, 0.149 ) * ( 1.0 + 0.09 * ( rnd( i, row + 7.0 ) - 0.5 ) ) * ( 1.0 + 0.08 * g + 0.08 * big );',
-    '  c *= 1.0 + 0.20 * exp( - max( min( v * 1.0, l * 1.4 ) - gap, 0.0 ) / 0.028 ) - 0.24 * exp( - max( min( low, r ) - gap, 0.0 ) / 0.045 );',
-    '  c = mix( vec3( 0.108, 0.058, 0.026 ), c, smoothstep( - 0.012 - px, 0.012 + px, d ) );',
-    // the light is where the lesson stands
-    '  float q = length( ( vP - vec2( 0.0, uRoom.x ) ) / uHalf / vec2( 1.0, 1.2 ) ), light = mix( 1.03, 0.70, smoothstep( 0.20, 1.20, q ) );',
-    // through the trees: a beam from the upper left, and the shade of leaves that move a little
-    '  float t = dot( vP, vec2( 0.82, 0.57 ) ), beam = smoothstep( 0.35, 1.0, sin( t * 0.92 + 0.9 ) * 0.6 + sin( t * 2.1 + 0.05 * sin( uT * 0.3 ) + 2.0 ) * 0.4 );',
-    '  light += 0.05 * beam * smoothstep( - uHalf.y, uHalf.y, vP.y );',
-    '  float s = texture2D( leaves, vP * 0.075 + vec2( sin( uT * 0.31 ), cos( uT * 0.23 ) ) * 0.012 ).r;',
-    '  light *= 1.0 - 0.16 * s * smoothstep( 0.45, 1.05, q );',
-    // shade under the cornice, beside the pillars and above the step
-    '  light *= 1.0 - 0.48 * exp( min( 0.0, vP.y - uRoom.y ) / 0.42 );',
-    '  light *= 1.0 - 0.46 * exp( min( 0.0, abs( vP.x ) - uRoom.w ) / 0.42 );',
-    '  light *= 1.0 - 0.34 * exp( min( 0.0, uRoom.z - vP.y ) / 0.3 );',
-    '  gl_FragColor = vec4( c * light + ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 200.0, 1.0 );',
+    // dark stone: its grain is felt more than seen, small and in large soft patches; the light is where the lesson stands
+    '  float g = stone( vP * 0.20 + 0.37 ), px = fwidth( vP.x ) + 1e-4, high = smoothstep( - uHalf.y, uHalf.y, vP.y );',
+    '  float q = length( ( vP - vec2( 0.0, uRoom.x + 0.3 ) ) / uHalf / vec2( 1.0, 1.15 ) );',
+    '  vec3 c = vec3( 0.375, 0.232, 0.130 ) * ( 1.0 + 0.06 * g + 0.09 * stone( vP.yx * 0.047 + 0.11 ) ) * mix( 1.12, 0.52, smoothstep( 0.05, 1.32, q ) );',
+    '  c *= 1.0 - 0.42 * exp( min( 0.0, vP.y - uRoom.y ) / 0.30 );',
+    // the border, and the shade it throws on the wall
+    '  vec2 h = vec2( uHalf.x, ( uRoom.y + uHalf.y ) * 0.5 ) - uRoom.z, p = vP - vec2( 0.0, ( uRoom.y - uHalf.y ) * 0.5 );',
+    '  float d = tablet( p, h, uRoom.w );',
+    '  c *= 1.0 - 0.45 * exp( min( 0.0, d ) / 0.14 );',
+    '  c = mix( c, vec3( 0.78, 0.49, 0.20 ) * ( 0.94 + 0.16 * g ) * mix( 0.62, 1.0, high ), smoothstep( - px, 0.0, d ) );',
+    '  c = mix( c, vec3( 0.20, 0.10, 0.04 ), 0.75 * ( 1.0 - smoothstep( 0.012, 0.012 + px, abs( d - 0.045 ) ) ) );',
+    // the golden line: s: how far along it a point is, from the middle above to both sides and to the middle below; a light runs at its ends while it is drawn
+    '  float a = h.x - abs( p.x ), t = h.y - p.y, f = h.y + p.y, s = ( a < min( t, f ) ? h.x + t : t < f ? abs( p.x ) : 2.0 * ( h.x + h.y ) - abs( p.x ) ) / ( h.x + h.y ) * 0.5, w = uLine * 1.06 - s;',
+    '  c = mix( c, vec3( 0.93, 0.74, 0.40 ) * mix( 0.70, 1.06, high ), ( 1.0 - smoothstep( 0.019, 0.019 + px, abs( d ) ) ) * smoothstep( 0.0, 0.02, w ) );',
+    '  if ( uLine < 1.0 ) c += vec3( 1.0, 0.78, 0.40 ) * exp( - abs( d ) / 0.10 ) * exp( - abs( w - 0.02 ) / 0.035 ) * smoothstep( 0.0, 0.1, uLine );',
+    '  gl_FragColor = vec4( c + ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 200.0, 1.0 );',
     '}'].join('\n');
-
-  /* A box of masonry. Its stones keep their shape whatever its size: uw, uh: how wide and high the pattern is (uw 0: as wide
-     as the box). */
-  function box(parent, m, x0, x1, y0, y1, z0, z1, uw, uh) {
-    var w = x1 - x0, h = y1 - y0, d = z1 - z0, g = new THREE.BoxGeometry(w, h, d);
-    if (uh) {
-      var uv = g.attributes.uv;
-      for (var i = 0; i < uv.count; i++) { var f = Math.floor(i / 4); uv.setXY(i, uw ? uv.getX(i) * (f < 2 ? d : w) / uw : uv.getX(i), uv.getY(i) * (f === 2 || f === 3 ? d : h) / uh); }
-    }
-    var me = new THREE.Mesh(g, m); me.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-    parent.add(me);
-    return me;
-  }
-
-  /* Shade over the front of a pillar: none at its inner edge (x0), more and more towards the edge of the screen (x1), so
-     that the light stays where the lesson is. */
-  var DUSK = 0.55;
-  function dusk(x0, x1, y0, y1, z, m) {
-    var g = new THREE.BufferGeometry(), out = x0 < x1;
-    g.setAttribute('position', new THREE.Float32BufferAttribute([x0, y1, z, x0, y0, z, x1, y1, z, x1, y0, z], 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, DUSK, 1, 1, 1, DUSK], 4));
-    g.setIndex(out ? [0, 1, 2, 2, 1, 3] : [0, 2, 1, 2, 3, 1]);
-    return new THREE.Mesh(g, m);
-  }
 
   /* A soft round spot: light, or shadow. */
   var spot = null;
@@ -347,51 +302,23 @@
   };
 
   /* ---------------- the whole place ---------------- */
-  /* w, h: the screen. at: how far each part is in its place, head: where the face and the scroll are (both the overlay's). */
+  /* w, h: the screen. at: how far things are in their place, head: where the face and the scroll are (both the overlay's). */
   function Board(w, h, at, head) {
-    var D = this.D = sizes(w, h), root = this.g = new THREE.Group(), parts = this.parts = {}, half = D.outW / 2, H = D.outH, my = mine(), gate = game.gate || {}, far = half + 1.2;
+    var D = this.D = sizes(w, h), root = this.g = new THREE.Group(), half = D.outW / 2, H = D.outH;
     root.name = 'lesson board'; this.at = at;
-    ['wall', 'step', 'left', 'right', 'lintel', 'green'].forEach(function (n) { var g = parts[n] = new THREE.Group(); g.name = n; root.add(g); });
-    /* a place as it is seen, for something that stands at z in front of the wall */
-    function near(z) { return 1 - z / D.dist; }
-    function down(y, z) { return H / 2 + (y - H / 2) * near(z); }
 
     // the wall (it is worked out point by point; the blocks draw their own soft shadows on it, js/learn/pieces.js)
-    var BAND = D.tall ? 0.16 : 0.24, IN = half - D.side, trim = D.tall ? 0.24 : 0.40, red = D.tall ? 0.34 : 0.46, y1 = down(H - red - trim * 0.75, 1.0), y2 = down(H - red - trim, 0.3);
-    this.light = { value: 0 };
-    var wall = new THREE.Mesh(new THREE.PlaneGeometry(D.outW + 0.2, H + 0.2), new THREE.ShaderMaterial({
-      uniforms: { uAt: { value: new THREE.Vector2(0, 0) }, grain: { value: L.pictures.stone }, leaves: { value: my.leaves }, uHalf: { value: new THREE.Vector2(half, H / 2) },
-        uRoom: { value: new THREE.Vector4(D.cy - H / 2, y2 - H / 2, D.foot - H / 2, IN * near(0.95)) }, uT: this.light },
+    this.line = { value: 1 };
+    var wall = this.wall = new THREE.Mesh(new THREE.PlaneGeometry(D.outW + 0.2, H + 0.2), new THREE.ShaderMaterial({
+      uniforms: { grain: { value: L.pictures.stone }, uHalf: { value: new THREE.Vector2(half, H / 2) }, uRoom: { value: new THREE.Vector4(D.cy - H / 2, H / 2 - D.frieze, D.rim, D.tall ? 0.16 : 0.2) }, uLine: this.line },
       vertexShader: VS, fragmentShader: WALL, toneMapped: false, extensions: { derivatives: true } }));
-    wall.position.y = H / 2; parts.wall.add(wall);
+    root.add(wall);
 
-    // the step: the gate's stone, with a cream edge
-    var lip = D.tall ? 0.13 : 0.16;
-    box(parts.step, gate.lintel || my.stone, -far, far, D.foot - 2.4, D.foot - lip, 0, 1.5, 4.6, 2.4);
-    box(parts.step, my.sill, -far, far, D.foot - lip, D.foot, 0, 1.58, 10.4, 1.58);
-
-    // the pillars: the gate's own stone, with its plinth, its capital and its two red bands
-    if (gate.pillar && !my.pillar) { my.pillar = keep(gate.pillar.clone()); my.pillar.color.setRGB(1.3, 1.48, 2.3); }
-    [['left', -1], ['right', 1]].forEach(function (q) {
-      var g = parts[q[0]], s = q[1], z = 0.95, a = IN * near(z), b = a + D.side + 1.0, m = my.pillar || my.stone, c = gate.trim || my.cream, y0 = D.foot;
-      function post(mat, wide, lo, hi, deep, uh) { var p = s > 0 ? [a - wide, b] : [-b, -a + wide]; box(g, mat, p[0], p[1], lo, hi, 0, deep, 0, uh); }
-      post(m, 0, y0, y1 + 0.1, z, (y1 + 0.1 - y0) / Math.max(1, Math.round((y1 + 0.1 - y0) / 2.4)));
-      post(c, 0.12, y0, y0 + 0.32, z + 0.1);
-      post(c, 0.13, y1 - 0.28, y1 + 0.04, z + 0.06);
-      post(my.band, 0.02, y0 + 0.62, y0 + 0.62 + BAND, z + 0.02);
-      post(my.band, 0.02, U.lerp(y0, y1, 0.8), U.lerp(y0, y1, 0.8) + BAND, z + 0.02);
-      if (!D.tall) g.add(dusk(s * a, s * b, y0 + 0.32, y1 - 0.28, z + 0.05, my.dim));
-    });
-
-    // above: the cornice, and the red frieze over it
-    box(parts.lintel, gate.trim || my.cream, -far, far, y2, y2 + trim + 0.1, 0, 0.3);
-    var f = down(H - red, 1.12), high = red * 1.02 + 0.06;
-    box(parts.lintel, my.frieze, -far, far, f - 0.02, f + high, 0.9, 1.12, high * 4, high);
-
-    this.plant(parts.green);
-    // dust in the light
-    this.motes = new RM.fx.Motes({ count: D.tall ? 14 : 26, min: new THREE.Vector3(-half, D.foot, 0), max: new THREE.Vector3(half, H, 1), size: [0.035, 0.085], color: '#ffe6ac', alpha: 0.6, twinkle: true, wander: 0.1, drift: { x: 0.02, y: 0.03 }, additive: true });
-    this.motes.points.renderOrder = 9; this.motes.points.scale.z = 0.12; this.motes.points.position.z = 0.03; parts.wall.add(this.motes.points);      // (close to the wall: the blocks stand before them)
+    // the frieze stands a little in front of it (z), so it is drawn a little smaller, to be seen where it should be
+    var z = 0.3, near = 1 - z / D.dist, high = D.frieze * 1.02 + 0.04, wide = D.outW + 1, g = new THREE.BoxGeometry(wide, high, z), uv = g.attributes.uv;
+    for (var i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * wide / (high * 4));      // (its pattern keeps its shape)
+    this.frieze = new THREE.Mesh(g, meander()); this.frieze.position.z = z / 2; root.add(this.frieze);
+    this.top = H / 2 + (H / 2 - D.frieze) * near + high / 2;
 
     // the face and its scroll
     this.head = new Head(root, D, head); this.face = this.head.face;
@@ -401,38 +328,14 @@
     this.pose();
   }
   var B = Board.prototype;
-  Board.sizes = sizes; Board.sheet = sheet_; Board.room = room; Board.load = load; Board.dress = dress;
+  Board.SMALL = SMALL; Board.sizes = sizes; Board.sheet = sheet_; Board.room = room; Board.load = load;
 
-  /* Green of the jungle in the lower left corner: a bush in flower and a fern, which grow in front of the step. */
-  B.plant = function (g) {
-    var P = game.plants, N = RM.nature, D = this.D;
-    if (!P || !N) return;
-    var Bt = new N.Batch({}), Fl = new N.Flowers(), M = leaves(P, N), k = D.tall ? 0.7 : U.clamp(0.6 + 0.3 * D.side, 0.66, 1), z = 2.2, near = 1 - z / D.dist;      // (small where the lesson reaches to the pillars)
-    /* x: from the left edge, y: from the foot of the screen, as they are seen */
-    function at(x, y) { return [(x * k - D.outW / 2) * near, D.outH / 2 + (y * k - D.outH / 2) * near]; }
-    var f = at(1.45, 0.02), b = at(0.42, -0.02);
-    N.fern(Bt, M, f[0], f[1], z - 0.15, 0.9 * k, { seed: 12, n: 10 });
-    N.bush(Bt, M, b[0], b[1], z, 1.0 * k, { seed: 77, lobes: 1, cards: 24, flowers: 7, fl: Fl, colors: ['#ffb98a', '#fff1dc', '#ffdc8a'], flowerSize: 1.35 });
-    Fl.flush(Bt, M.flower); Bt.flush(g);
-  };
-  /* The jungle's leaves, in more light than there is in the temple. */
-  function leaves(P, N) {
-    if (own.leaves_) return own.leaves_;
-    function lit(map, wind, k) { var m = keep(N.foliage(map, { wind: wind })); m.color.setRGB(k, k, k * 0.92); return m; }
-    return (own.leaves_ = { bush: lit(P.bush.map, 0.05, 1.9), bushCore: P.bushCore, fern: lit(P.fern.map, 0.07, 1.7), flower: P.flower });
-  }
-
-  /* Put every part where at says. Out of the picture: the wall and the step below it, the pillars beside it, the frieze
-     above; the plants have not grown yet. */
+  /* Put everything where at says. Out of the picture is the wall below it, and the frieze above. */
   B.pose = function () {
-    var a = this.at, p = this.parts, D = this.D;
-    function put(g, k, x, y) { g.visible = k > 0.001; g.position.set(x * (1 - k), y * (1 - k), 0); }
-    put(p.wall, a.wall, 0, -D.outH - 0.3);
-    put(p.step, a.step, 0, -D.foot - 0.5);
-    put(p.left, a.sides, -D.side - 0.9, 0);
-    put(p.right, a.sides, D.side + 0.9, 0);
-    put(p.lintel, a.lintel, 0, 1.4);
-    p.green.visible = a.green > 0.001; p.green.scale.set(1, Math.max(0.001, a.green), 1); p.green.position.y = D.foot * (1 - a.green);
+    var a = this.at, H = this.D.outH;
+    this.wall.visible = a.wall > 0.001; this.wall.position.y = H / 2 - (H + 0.3) * (1 - a.wall);
+    this.frieze.visible = a.frieze > 0.001; this.frieze.position.y = this.top + 0.8 * (1 - a.frieze);
+    this.line.value = a.line;
     this.head.pose();
     this.whole = a.wall === 1;                             // (then nothing behind it can be seen)
   };
@@ -441,24 +344,20 @@
   B.bloom = function () {
     if (!this.sun) {
       var m = this.sun = L.flat(soft(), '#ffd98a', 0); m.position.set(0, this.D.cy, 0.006); m.scale.set(this.D.outW * 0.98, this.D.outH * 0.9, 1);
-      m.material.blending = THREE.AdditiveBlending; this.parts.wall.add(m); m.v = { o: 0 };
+      m.material.blending = THREE.AdditiveBlending; this.g.add(m); m.v = { o: 0 };
     }
     return M.timeline().to(this.sun.v, { o: 0.42, duration: M.DURATION.REVEAL, ease: M.EASE.OUT }).to(this.sun.v, { o: 0, duration: M.DURATION.REVEAL, ease: M.EASE.IN });
   };
 
   B.update = function (dt) {
     this.face.update(dt);
-    if (!M.calm()) this.light.value += dt;
-    this.motes.update(M.calm() ? 0 : dt, this.light.value);
     if (this.sun) { this.sun.material.opacity = this.sun.v.o; this.sun.visible = this.sun.v.o > 0.002; }
   };
-  /* (What the game gave, and what every wall is made of, stays.) */
+  /* (What every wall is made of stays.) */
   B.dispose = function () {
-    var plants = game.plants || {}, gate = game.gate || {}, stays = [];
-    [plants, gate].forEach(function (o) { for (var k in o) stays.push(o[k]); });
     if (this.sun) M.stop(this.sun);
     this.g.remove(this.stage);
-    this.g.traverse(function (o) { if (o.geometry && o.geometry !== L.plane && !o.isSprite) o.geometry.dispose(); if (o.material && !o.material.userData.keep && stays.indexOf(o.material) < 0) o.material.dispose(); });
+    this.g.traverse(function (o) { if (o.geometry && o.geometry !== L.plane && !o.isSprite) o.geometry.dispose(); if (o.material && !o.material.userData.keep) o.material.dispose(); });
     if (this.g.parent) this.g.parent.remove(this.g);
   };
   L.Board = Board;
