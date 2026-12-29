@@ -1,0 +1,66 @@
+/* Rune Match, the learning section: what lies on the page over the lesson's wall.
+   js/learn/page.js puts each of these over its place on the wall, frame by frame; js/motion.js moves
+   them (only their transform and opacity). The colours are the game's own: parchment and dark brown for what
+   is read, gold for what is tapped (css/game.css, js/learn/pieces.js: COLOR); words in the game's letters
+   (css/game.css), mathematics as on the blocks. */
+:root{--sheet:#fbf0d2;--brown:#3b2310;--gold:#f0c674;--glow:#ffe08a;--deep:#4a2905;--dark:#2a1408}
+#lesson{position:fixed;inset:0;z-index:3;pointer-events:none;visibility:hidden}
+#lesson.in{visibility:visible}
+/* the words on the scroll */
+#say{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-size:24px}
+#sayText{opacity:0;visibility:hidden;font-weight:600;line-height:1.17;color:var(--brown);text-wrap:balance;text-shadow:0 .05em 0 rgba(255,250,232,.75);transition:color .25s}
+#sayText em{font-style:normal;font-weight:700;color:#a3281a}
+#say.yes #sayText{color:#0d644a}#say.no #sayText{color:#a5301a}
+#say.no #sayText em{color:#7a1d0e}
+/* mathematics in a line of text, set as it is on the blocks */
+.m,.nw{white-space:nowrap}
+.m i{font:italic 400 1.1em/1 "Swifty Math","Rune Math",serif;padding-right:.02em}
+.m b{font:600 1.1em/1 "Nunito",var(--font)}
+.m .o{padding:0 .16em}
+.m sup{font:600 .66em/1 "Nunito",var(--font);vertical-align:baseline;position:relative;top:-.58em;margin-left:.05em}
+/* touch areas over the blocks */
+#hits{position:absolute;inset:0}
+.hit{position:absolute;left:0;top:0;padding:0;margin:0;border:0;background:none;border-radius:12px;pointer-events:auto;cursor:pointer;touch-action:none;-webkit-touch-callout:none}
+.hit.grab{cursor:grab}.hit.held{cursor:grabbing;z-index:2}
+.hit[disabled]{pointer-events:none}
+#faceBtn{position:absolute;padding:0;border:0;background:none;border-radius:18px;pointer-events:auto;cursor:pointer}
+.round:focus-visible,.hit:focus-visible,#faceBtn:focus-visible{outline:3px solid #fff6da;outline-offset:3px}
+/* the list that opens from a box: a sheet of parchment with a golden edge */
+#list{position:absolute;z-index:6;padding:4px;border-radius:13px;background:linear-gradient(#fffaea,#f5e3b9);box-shadow:0 14px 30px rgba(20,8,0,.6),0 0 0 2.5px #b57a2c,0 0 0 4px var(--gold);opacity:0;visibility:hidden;pointer-events:none;color:var(--brown)}
+#list.in{pointer-events:auto}
+#list button{position:relative;display:flex;align-items:center;justify-content:center;width:100%;padding:0 .55em;border:0;border-radius:9px;background:none;color:inherit;font:600 1em/1 var(--font);cursor:pointer;white-space:nowrap;transition:background .08s,color .08s}
+#list button+button::before{content:"";position:absolute;left:10px;right:10px;top:0;height:1px;background:rgba(110,66,20,.26)}
+#list.side{display:flex}#list.side button{flex:1 0 auto;width:auto;min-width:56px;padding:0 .8em}#list.side button+button::before{left:0;right:auto;top:8px;bottom:8px;width:1px;height:auto}
+#list button:hover,#list button:focus-visible{background:#f3c55c;color:#33190a;outline:none}
+/* on the step, on the right: Back, Pause and Next */
+#bar{position:absolute;display:flex;align-items:center;justify-content:flex-end;gap:calc(var(--b)*.24)}
+#bar button{position:relative;flex:none;width:var(--b);height:var(--b);padding:0;display:grid;place-items:center;border-radius:32%;border:2px solid var(--gold);color:#ffe9bd;background:linear-gradient(#5c3417,#3a1d0b);box-shadow:inset 0 0 0 1.5px rgba(38,16,4,.7),0 3px 0 #22100a,0 6px 10px rgba(20,8,0,.45);cursor:pointer;pointer-events:auto;transition:filter .08s,opacity .25s}
+#bar button svg{width:50%;height:50%}
+#bar button::after{content:"";position:absolute;inset:-7px calc(var(--b)*-.12)}      /* a finger may also touch a little beside it */
+#bar button:hover{filter:brightness(1.2)}
+#bar button:focus-visible{outline:3px solid #fff6da;outline-offset:3px}
+#bar button[disabled]{opacity:.55;cursor:default;filter:none}
+#bar #nextBtn{color:var(--deep);background:linear-gradient(#ffe9a6,#f3bd4f 55%,#dc9630);border-color:#fff2c6;box-shadow:inset 0 0 0 1.5px rgba(150,92,20,.5),0 3px 0 #7a4a10,0 6px 10px rgba(20,8,0,.45)}
+#bar #nextBtn:hover{filter:brightness(1.07)}
+/* (the two buttons above look the same as long as the lesson is there) */
+#lesson.in~#topRight .round{border:2px solid var(--gold);background:linear-gradient(#5c3417,#3a1d0b);color:#ffe9bd;box-shadow:inset 0 0 0 1.5px rgba(38,16,4,.7),0 4px 9px rgba(20,8,0,.45)}
+#pauseBtn .go{display:none}#pauseBtn.stopped .go{display:block}#pauseBtn.stopped .st{display:none}
+#paused{position:absolute;inset:0;margin:auto;width:max-content;height:64px;display:none;align-items:center;gap:12px;padding:0 30px;border-radius:20px;border:2px solid var(--gold);background:linear-gradient(#5c3417,#34190a);color:#ffe9bd;font:700 25px/1 var(--font);pointer-events:auto;cursor:pointer;box-shadow:inset 0 0 0 1.5px rgba(38,16,4,.7),0 14px 34px rgba(0,0,0,.55)}
+#paused svg{width:26px;height:26px}
+#lesson.paused #paused{display:flex}
+/* every slide, to jump to */
+#menu{position:fixed;right:max(14px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 56px);z-index:11;width:min(430px,calc(100vw - 28px));box-sizing:border-box;max-height:calc(100vh - 96px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px;border-radius:16px;border:2px solid var(--gold);background:rgba(43,21,8,.98);box-shadow:0 18px 44px rgba(0,0,0,.6);opacity:0;visibility:hidden;pointer-events:none;scrollbar-width:thin;scrollbar-color:rgba(240,198,116,.55) transparent}
+#menu.in{pointer-events:auto}
+#menu h2{margin:12px 10px 5px;font:700 16px/1.2 var(--font);color:var(--glow)}
+#menu h2:first-child{margin-top:6px}
+#menu button{display:flex;gap:11px;width:100%;padding:8px 10px;border:0;border-radius:9px;background:none;color:#fbeccb;font:500 15px/1.28 var(--font);text-align:left;cursor:pointer;transition:background .08s}
+#menu button b{flex:none;width:1.9em;color:#d9ae6b;font-weight:600;text-align:right}
+#menu button:hover,#menu button:focus-visible{background:rgba(240,198,116,.22);outline:none}
+#menu button.now{background:#8a4f1c}
+#menu button i.q{font-style:normal;flex:none;margin-left:auto;align-self:center;font-size:12px;font-weight:600;color:var(--deep);background:var(--gold);border-radius:99px;padding:2px 9px}
+#menu .m{white-space:normal}
+/* the hand that shows how something is done */
+#hand{position:fixed;left:0;top:0;z-index:7;width:64px;height:64px;opacity:0;pointer-events:none;transform-origin:22px 6px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.55))}
+#hand svg{width:100%;height:100%}
+/* narrow screens */
+@media (max-width:700px){.round{width:42px;height:42px}#topRight{gap:8px}}

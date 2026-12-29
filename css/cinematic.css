@@ -1,0 +1,29 @@
+/* The way into the game (js/cinematic.js): the title splits like a film opening, black bars, a focus frame. */
+/* the two halves of the title screen; each holds the whole picture, clipped to its half */
+#cineSplit{position:fixed;inset:0;z-index:10;pointer-events:none}
+#cineSplit .half{position:absolute;left:0;right:0;height:50%;overflow:hidden;will-change:transform;background:#0c0805}
+#cineSplit .half.t{top:0;box-shadow:0 2px 0 rgba(242,201,107,var(--edge,0)),0 0 26px 6px rgba(242,201,107,calc(var(--edge,0)*.55))}
+#cineSplit .half.b{bottom:0;box-shadow:0 -2px 0 rgba(242,201,107,var(--edge,0)),0 0 26px 6px rgba(242,201,107,calc(var(--edge,0)*.55))}
+#cineSplit .layer{position:absolute;left:0;width:100%;height:200%}
+#cineSplit .half.t .layer{top:0}#cineSplit .half.b .layer{bottom:0}
+#cineSplit .layer>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cineSplit .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(10,6,2,.42) 100%)}
+#cineSplit .layer *{animation:none!important;transition:none!important}
+#cineSplit .seam{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;transform:scaleX(0);opacity:0;z-index:2;
+  background:linear-gradient(90deg,rgba(242,201,107,0),#fff6d8 30%,#fffdf4 50%,#fff6d8 70%,rgba(242,201,107,0));
+  box-shadow:0 0 14px 3px rgba(242,201,107,.85),0 0 46px 10px rgba(242,201,107,.4)}
+/* letterbox bars and the focus frame sit under the banner */
+#cineBars{position:fixed;inset:0;z-index:4;pointer-events:none;--bar:min(11vh,96px)}
+@media (orientation:portrait){#cineBars{--bar:min(8vh,70px)}}
+#cineBars .bar{position:absolute;left:0;right:0;height:var(--bar);background:#000;will-change:transform}
+#cineBars .bar.t{top:0;transform:translateY(-101%)}#cineBars .bar.b{bottom:0;transform:translateY(101%)}
+#cineBars .af{position:absolute;opacity:0;will-change:transform,opacity}
+#cineBars .af i{position:absolute;width:30%;height:30%;max-width:46px;max-height:46px;border:0 solid #f6d27a;
+  filter:drop-shadow(0 0 1px rgba(0,0,0,.7)) drop-shadow(0 0 6px rgba(242,201,107,.7))}
+#cineBars .af i:nth-child(1){left:0;top:0;border-width:4px 0 0 4px;border-top-left-radius:8px}
+#cineBars .af i:nth-child(2){right:0;top:0;border-width:4px 4px 0 0;border-top-right-radius:8px}
+#cineBars .af i:nth-child(3){left:0;bottom:0;border-width:0 0 4px 4px;border-bottom-left-radius:8px}
+#cineBars .af i:nth-child(4){right:0;bottom:0;border-width:0 4px 4px 0;border-bottom-right-radius:8px}
+#cineBars .af b{position:absolute;left:50%;top:-14px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);border:2px solid #f6d27a;border-radius:2px;background:rgba(23,59,55,.85)}
+#cineBars .af.lock i{border-color:#fff6d8;filter:drop-shadow(0 0 1px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(242,201,107,1))}
+#cineBars .af.lock b{background:#f2c96b;box-shadow:0 0 12px rgba(242,201,107,.95)}

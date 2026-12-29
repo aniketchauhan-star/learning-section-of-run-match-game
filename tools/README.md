@@ -1,0 +1,119 @@
+# Rune Match: learning section
+
+The lesson that comes before the first gate of Rune Match, made from the learning storyboard.
+
+It starts exactly like the game, every time: the title, the way in, Mira, the flight through the temple. Two things are added to it: a tablet with "Learning Section" hangs from the sign with the game's name (`titleSection` in `locales/locales.json`; the words also stand there while the page loads), and under Start is a button that skips the run and goes straight to the lesson (`btnSkipStart`). After Start, the player runs, jumps and slides to the gate. She touches it, its blocks come forward, and the voice says that these expressions have to be learnt first. One block flies out of the gate, a wall of the temple builds itself around it, and slide after slide teaches terms, coefficients, like terms and polynomials. At the end three blocks fly home, and the gate is ready to be unlocked.
+
+## Open it
+
+Open `index.html` with a double-click, or put the folder on any web server. There is nothing to build and nothing is loaded from the internet.
+
+`index.html?slide=47` starts at that slide of the storyboard, for checking. In the lesson the button with the three dots lists all slides.
+
+## Link it to the game
+
+Set `gameUrl` at the top of `js/core.js` to the address of the game. The button "Unlock the gate" then appears at the end of the lesson and goes there.
+
+## What is where
+
+| Place | What it is |
+|---|---|
+| `locales/locales.json` | Every word on the screen and every spoken line, by key |
+| `assets/VO/en/<key>.webm` | The clip of each spoken line, under the same key |
+| `js/title.js`, `assets/images/ui/logo.webp`, `assets/images/mira/hero.webp` | The start screen: the temple, the sun behind it and Mira in front. The sign, the tablet and the buttons are in `index.html` and `css/game.css` |
+| `js/main.js` | The way to the gate, the gate itself, and the end (slides 1 to 5 and 100) |
+| `js/learn/transition.js` | From the gate to the lesson's wall, and back |
+| `js/learn/slides.js` | Slides 6 to 99: the pictures, and what lights up on which word |
+| `js/learn/lesson.js` | Going from slide to slide, the questions, right and wrong answers |
+| `js/learn/board.js`, `overlay.js` | The place of the lesson: the temple wall with the gate's pillars, the step, the plants, the stone face and its scroll, and how all this fits every screen |
+| `js/learn/stone.js`, `tokens.js`, `pieces.js` | The stone of the blocks and boxes, expressions, and the blocks, boxes and words themselves |
+| `js/learn/stage.js` | How a picture is laid out on the wall: how large it is made, and how the free room is shared out between its rows |
+| `assets/images/board/` | The stone face, and the grain of the stone, cut from the storyboard's own pictures |
+| `assets/fonts/`, `css/fonts.css` | The fonts. Expressions in the lesson: Nunito 600 for digits and signs, Swifty Math for letters, as in the Distance Formula game |
+| `js/learn/page.js` | The words on the scroll, the buttons and the answer lists |
+| `js/motion.js` | All durations, easings and shared movements (GSAP) |
+| `js/voice.js`, `js/voice_data.js` | The voice, and the time of every word |
+| the rest of `js/` | The game's own scripts: the temple, its carved heads (`carve.js`), Mira, the gate, running and jumping, sound |
+| `js/libs/` | three.js r147 and GSAP 3.15, kept in the folder |
+| `tools/` | What is needed to change the lesson. The page itself uses nothing from here |
+| `claude/` | The team's rules for its games: text by key, movement, folders, offline |
+
+## Change a line
+
+1. Change it in `locales/locales.json`. Mathematics stands in `{ }`, a new key word in `* *`. A `|` marks the word on which something lights up; keep as many as there were. A `~` is where a line on the wall breaks on a phone held upright, and where the two-row headings of slides 16 and 99 break on a wide screen.
+2. Run `node tools/gen_locales.mjs`. It makes the copy that is read when the page is opened with a double-click.
+3. Make its clip (see below). Without one, the line is shown for as long as it takes to read.
+4. Run `node tools/check.mjs`. It checks the project's rules: nothing from the internet, every key and file there, a clip for every spoken line.
+
+## Change a slide
+
+Each slide is a short function in `js/learn/slides.js`, under its number on the storyboard. It says what stands on the wall, and what lights up on which word.
+
+A slide names its things and their order, not their places. `js/learn/stage.js` makes the picture as large as there is room for and puts what is still free between its rows, so that nothing is crowded at the top and nothing is empty below. Lengths are board units: on a wide screen one unit is about a ninth of its height. What each value means is at the top of `js/learn/slides.js` and `js/learn/stage.js`. A phone held upright has its own arrangement of the same things.
+
+## Change the wall or the stone
+
+The colours are in the scripts, and nothing has to be run after a change:
+
+| What | Where |
+|---|---|
+| The blocks: the gate's cream stone with its golden edge | `SKIN` in `js/learn/stone.js` |
+| The boxes that wait for an answer, and the boxes to drag into | `LOOKS` in `js/learn/pieces.js` |
+| Expressions, words, highlights, right and wrong | `COLOR` and `MARKS` in `js/learn/pieces.js` |
+| The wall, the frieze and the edge of the step | `mine()` and `WALL` in `js/learn/board.js` |
+| The scroll | `SHEET` and `ROLL` in `js/learn/board.js`; its words: `#say` in `css/lesson.css` |
+| Where the face, the scroll, the pillars and the plants are | `sizes()` and `plant()` in `js/learn/board.js` |
+| Buttons and answer lists | `css/lesson.css` |
+
+For another face or another grain:
+
+1. Replace `tools/board/board.jpg` (the storyboard's empty board, with its face in the same place) or the four pictures in `tools/board/stone/`.
+2. Run `python3 tools/board/cut_board.py` or `python3 tools/board/make_stone.py`. They need numpy, scipy and Pillow.
+3. Run `node tools/gen_sheets.mjs`. It makes the copy that is used when the page is opened with a double-click.
+
+## The voice
+
+The lesson is spoken by a stand-in voice that was made on a computer with the open model Kokoro-82M. The lines before it, up to "The stone blocks are responding…" at the gate, are the game's own recordings.
+
+To make the clip of a changed line in the stand-in voice:
+
+    python tools/voice/build_voice.py --only KEY
+
+To use other recordings, for example of a voice actor, save each line as `<key>.wav` or `<key>.mp3` in one folder and run:
+
+    python tools/voice/build_voice.py --takes FOLDER
+
+Lines that are not in the folder keep the voice they have, so the voice can be replaced bit by bit. What the script needs is described at its top. It calls no voice service.
+
+## Where it differs from the storyboard
+
+- The gate is the game's own first gate, with its 3 × 3 blocks. The storyboard shows 4 × 4.
+- "But first, we need to learn about these expressions!" was added between slides 5 and 6.
+- The place and the look are the game's, as asked for in the review of 28 December 2026 (`claude/meeting-notes-learning-section.md`): a wall of the temple instead of the green board, the gate's cream stones instead of flat cards, and a scroll behind every line. The storyboard's face stays. While something is written it hangs in the left corner, larger, with the scroll beside it; otherwise it hangs in the middle.
+- What is taught, and in which order, is the storyboard's. Places and sizes are not: the pictures fill the wall, with more room round the expressions.
+- Expressions are set in the fonts of the Distance Formula game, and words in the game's own. Key words are red on the scroll and yellow on the wall.
+- While a word is spoken, what it is about lights up. When the line is over, everything looks as on the storyboard's page.
+- On slide 47 the player chooses the powers from lists, and on slide 76 drags them into place, as agreed in the team meeting. The storyboard shows them filled in.
+- A right answer comes as a stone block into its box.
+- On slides 94 and 95 the three groups stand under one another where the sum is too long for one row.
+- On the step, on the right, are the buttons for back, pause and next.
+- Slides 64 to 70 are hidden in the storyboard and are left out.
+- Slide 98 is not a slide of its own. It is shown when a block is put into the wrong group on slide 96.
+- These answers were added where the storyboard has none:
+  - "That's right!" on slides 63, 76, 93, 94 and 95
+  - "Not quite! Look for the number multiplied by b."
+  - "Not quite! Look at the small number above y."
+  - "Not quite! No small number means the power is 1."
+  - "Not quite! It has only one term.", and the same for two and three unlike terms
+  - the answer for −8x² on slide 63
+
+## Sources
+
+- Stone face and the grain of the stone: the storyboard's pictures, kept in `tools/board/`.
+- The sign with the game's name, Mira's picture on the title, the temple and its carved heads: the game's own.
+- Sounds and music: the game's own, listed in `assets/audio/README.md`.
+- Voice: Kokoro-82M (Apache-2.0), voice `am_michael`.
+- three.js r147 (MIT), GSAP 3.15 (GSAP's standard licence, free of charge: gsap.com/standard-license).
+- Fonts: Fredoka and Nunito (SIL Open Font License); the italic letters Rune Math and Swifty Math, made from Latin Modern Math (GUST Font License). The licences are beside them in `assets/fonts/`. `tools/fonts/swifty_math_font.py` makes Swifty Math.
+
+`learning secton.mov` in the main folder is the recording of the review. Keep it out of anything that is published. `.vercelignore` does this on Vercel; on another host, take it out of the folder first.

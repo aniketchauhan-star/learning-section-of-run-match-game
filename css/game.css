@@ -1,0 +1,229 @@
+/* Rune Match: the game's own look, as in the game: the tablets, the banner, the controls, the title
+   screen. The fonts are in fonts.css, the film opening in cinematic.css, the lesson in lesson.css. */
+[hidden]{display:none!important}
+:root{color-scheme:dark;--teal:#173b37;--teal2:#1f4d47;--cream:#fdf3d7;--gold:#d9b45a;--gold2:#f2c96b;--ink:#1b120a;--font:"Fredoka","Baloo 2","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+:root{--plaque:url("../assets/images/ui/plaque.svg");--plaque-gold:url("../assets/images/ui/plaque-gold.svg");--plaque-dark:url("../assets/images/ui/plaque-dark.svg");--plaque-lit:url("../assets/images/ui/plaque-lit.svg")}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#0c0805;color:var(--cream);font:16px/1.45 var(--font);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+button{font-family:var(--font)}
+#stage,#stage canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(10,6,2,.42) 100%)}
+
+/* the banner: a carved temple tablet with stepped corners, a double gold line and a gem at each end */
+.tablet{border:24px solid transparent;border-image:var(--plaque) 30 fill/24px/0 stretch}
+#banner{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-170%);opacity:0;width:max-content;max-width:min(92vw,1080px);padding:0 14px;
+  filter:drop-shadow(0 10px 16px rgba(0,0,0,.42));font-weight:600;font-size:clamp(18px,2.2vw,28px);line-height:1.22;text-align:center;
+  transition:transform .55s cubic-bezier(.2,1.3,.4,1),opacity .3s;pointer-events:none;text-wrap:balance;z-index:6}
+#bannerText{display:block;margin:-10px 0;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#banner::before,#banner::after{content:"";position:absolute;top:50%;width:13px;height:13px;margin-top:-6.5px;transform:rotate(45deg);border:2px solid #ffe9ad;border-radius:2px;background:linear-gradient(135deg,#ffe9ad,#e0a63c);box-shadow:0 0 10px rgba(242,201,107,.75)}
+#banner::before{left:-30px}#banner::after{right:-30px}
+#banner.in{transform:translate(-50%,0);opacity:1}
+#banner.title{font-size:clamp(24px,3.4vw,42px)}
+#bannerText em{font-style:normal;color:#ffd366}
+#banner.good #bannerText em{color:inherit}
+#banner.good{border-image-source:var(--plaque-lit);font-size:clamp(20px,2.7vw,34px)}
+#banner.door #bannerText{color:#ffe3a0}
+/* an arrow in a line is drawn as the key itself */
+.key{display:inline-grid;place-items:center;min-width:1.45em;height:1.4em;margin:0 .12em;padding:0 .3em .06em;border-radius:.28em;vertical-align:-.24em;font:700 .92em/1 var(--font);color:#2a1a06;text-shadow:none;
+  background:linear-gradient(180deg,#fffaf0,#f0d9a2);border:1.5px solid #6f4d13;box-shadow:0 .14em 0 #8a6420,0 .2em .3em rgba(0,0,0,.4)}
+.key svg{width:1.05em;height:1.05em;fill:currentColor}
+.key.fig{padding:0 .16em}
+
+/* where she is: the chamber's name on the left, one gem per chamber beside the sound button */
+#chip{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:2px 0 2px 14px;border-left:4px solid var(--gold2);
+  opacity:0;transform:translateX(-10px);transition:opacity .5s,transform .5s;pointer-events:none;z-index:4;text-shadow:0 2px 6px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.8);line-height:1.12}
+#chip.in{opacity:1;transform:none}
+#chipLevel{display:block;font-size:clamp(12px,1.15vw,15px);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2)}
+#chipName{display:block;font-size:clamp(17px,1.9vw,25px);font-weight:700}
+#nodes{display:flex;align-items:center;height:46px;padding-right:4px;opacity:0;transition:opacity .5s;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+#nodes.in{opacity:1}
+#nodes i{position:relative;width:17px;height:17px;transform:rotate(45deg);border:2px solid var(--gold);border-radius:3px;background:rgba(16,11,6,.7);display:grid;place-items:center}
+#nodes u{display:block;width:17px;height:2.5px;margin:0 3px;background:rgba(217,180,90,.5)}
+#nodes i.done{background:linear-gradient(135deg,#ffe39a,#d99f35)}
+#nodes u.done{background:var(--gold2)}
+#nodes i.done::after{content:"";width:8px;height:4px;border:solid #2a1a06;border-width:0 0 2.5px 2.5px;transform:rotate(-90deg) translate(1px,0)}
+#nodes i.now{background:#2ea392;border-color:#fff3cf;box-shadow:0 0 0 3px rgba(242,201,107,.35),0 0 14px rgba(120,240,220,.9)}
+
+/* top right buttons */
+#topRight{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:10px;z-index:11}
+.round{width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(217,180,90,.75);background:rgba(16,11,6,.6);color:var(--cream);display:grid;place-items:center;cursor:pointer;padding:0}
+.round:hover{background:rgba(23,59,55,.85)}
+.round:focus-visible,.kb:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+#muteBtn .off{display:none}#muteBtn.muted .on{display:none}#muteBtn.muted .off{display:block}
+#skipBtn{height:46px;border-radius:23px;border:1.5px solid rgba(217,180,90,.75);background:rgba(16,11,6,.6);color:var(--cream);font-size:16px;font-weight:600;padding:0 18px;cursor:pointer}
+
+/* ---------- on-screen controls ----------
+   Carved tablets in the temple's style: a sliding rune gem to run left and right (bottom left) and
+   two action tablets with Mira's own silhouette on them (bottom right). They work with a finger or
+   a mouse and mirror the keyboard, so each teaches the other. */
+.ctl{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));z-index:4;touch-action:none;-webkit-touch-callout:none;pointer-events:none}
+.pop{opacity:0;scale:.55;visibility:hidden;pointer-events:none;
+  transition:opacity .22s ease,scale .38s cubic-bezier(.2,1.5,.4,1),visibility 0s linear .38s}
+.pop.on{opacity:1;scale:1;visibility:visible;pointer-events:auto;transition:opacity .22s ease,scale .38s cubic-bezier(.2,1.5,.4,1),visibility 0s}
+
+#pad{left:max(22px,env(safe-area-inset-left));--s:clamp(190px,31vmin,248px)}
+.stick{position:relative;width:var(--s);height:calc(var(--s)*.42);cursor:grab;transform-origin:30% 70%;filter:drop-shadow(0 10px 14px rgba(0,0,0,.4))}
+.stick::before{content:"";position:absolute;inset:-26% -10%}  /* a larger, invisible area to grab */
+.stick.drag{cursor:grabbing}
+.stick-base{position:absolute;inset:0;border:26px solid transparent;border-image:var(--plaque) 30 fill/26px/0 stretch}
+.stick-groove{position:absolute;left:17%;right:17%;top:50%;height:calc(var(--s)*.115);translate:0 -50%;border-radius:999px;
+  background:linear-gradient(180deg,#071816,#123631);box-shadow:inset 0 3px 6px rgba(0,0,0,.7),0 1.5px 0 rgba(255,236,180,.28)}
+.stick-groove::before,.stick-groove::after{content:"";position:absolute;top:50%;width:7px;height:7px;margin-top:-3.5px;transform:rotate(45deg);background:rgba(242,201,107,.55)}
+.stick-groove::before{left:12%}.stick-groove::after{right:12%}
+.chev{position:absolute;top:50%;width:11.5%;height:38%;translate:0 -50%;color:#e9c878;transition:color .15s,filter .15s,translate .15s}
+.chev.l{left:6%}.chev.r{right:6%}
+.stick.go-l .chev.l{color:#fff6d8;filter:drop-shadow(0 0 7px rgba(255,226,140,1));translate:-3px -50%}
+.stick.go-r .chev.r{color:#fff6d8;filter:drop-shadow(0 0 7px rgba(255,226,140,1));translate:3px -50%}
+.knob{position:absolute;left:50%;top:50%;width:calc(var(--s)*.255);height:calc(var(--s)*.255);margin:calc(var(--s)*-.1275) 0 0 calc(var(--s)*-.1275);
+  translate:var(--kx,0px) var(--ky,0px);transition:translate .26s cubic-bezier(.3,1.7,.5,1)}
+.knob::before{content:"";position:absolute;inset:6%;transform:rotate(45deg);border-radius:18%;border:2.5px solid #6f4d13;
+  background:conic-gradient(from 0deg,#ffd982 0 25%,#c98d2c 0 50%,#e9b247 0 75%,#fff1c0 0);box-shadow:0 5px 0 0 #6f4d13,5px 5px 0 0 #6f4d13,0 0 0 3px rgba(255,236,180,.25),6px 10px 14px rgba(0,0,0,.5)}
+.knob i{position:absolute;inset:31%;transform:rotate(45deg);border-radius:14%;background:linear-gradient(135deg,#58d3c0,#14695e);border:2px solid #6f4d13;transition:background .15s,box-shadow .15s}
+.stick.drag .knob{transition:none}
+.stick.go-l .knob i,.stick.go-r .knob i{background:linear-gradient(135deg,#fff,#8ff5e2);box-shadow:0 0 14px rgba(150,255,236,1)}
+
+#acts{right:max(22px,env(safe-area-inset-right));--j:clamp(92px,15.5vmin,122px);width:calc(var(--j)*2.2);height:calc(var(--j)*1.26)}
+.act{position:absolute;display:block;padding:0;border:0;background:none;cursor:pointer;font:700 calc(var(--j)*.165)/1 var(--font);letter-spacing:.02em;-webkit-user-select:none;user-select:none;outline:none;
+  filter:drop-shadow(0 6px 0 rgba(10,24,21,.9)) drop-shadow(0 12px 12px rgba(0,0,0,.4));transition:filter .08s}
+.act::before{content:"";position:absolute;inset:0;border:calc(var(--j)*.24) solid transparent;border-image:var(--plaque) 30 fill/calc(var(--j)*.24)/0 stretch}
+.act .fig{position:absolute;left:12%;top:9%;width:76%;height:62%;fill:currentColor}
+.act b{position:absolute;left:0;right:0;bottom:12%;text-align:center}
+#btnJump{width:var(--j);height:var(--j);right:0;bottom:calc(var(--j)*.26);color:#2c1b05;filter:drop-shadow(0 6px 0 #6f4d13) drop-shadow(0 12px 12px rgba(0,0,0,.4))}
+#btnJump::before{border-image-source:var(--plaque-gold)}
+#btnSlide{width:calc(var(--j)*1.04);height:calc(var(--j)*.84);right:calc(var(--j)*1.13);bottom:0;color:var(--cream);font-size:calc(var(--j)*.155)}
+#btnSlide .fig{top:-3%;height:80%}
+.act:hover{filter:brightness(1.06) drop-shadow(0 6px 0 rgba(10,24,21,.9)) drop-shadow(0 12px 12px rgba(0,0,0,.4))}
+.act.down,.act.down:hover{translate:0 5px;filter:brightness(1.12) drop-shadow(0 1px 0 rgba(10,24,21,.9)) drop-shadow(0 5px 6px rgba(0,0,0,.4))}
+/* the control the instructions point to pulses with a gold frame */
+.hl-ring{position:absolute;inset:0;pointer-events:none;border:calc(var(--j,100px)*.24) solid transparent;border-image:url("../assets/images/ui/ring.svg") 30/calc(var(--j,100px)*.24)/0 stretch;opacity:0}
+.stick .hl-ring{border-width:26px;border-image-width:26px}
+.hl .hl-ring{animation:ring 1.6s ease-out infinite}
+.hl .hl-ring+.hl-ring{animation-delay:.8s}
+.stick.hl:not(.drag):not(.go-l):not(.go-r) .knob{animation:nudge 1.8s ease-in-out .3s infinite}
+@keyframes ring{0%{opacity:.95;scale:1}100%{opacity:0;scale:1.35}}
+@keyframes nudge{0%,100%{translate:0 0}35%,55%{translate:calc(var(--s)*.2) 0}}
+@media (max-height:420px){#pad{--s:clamp(160px,46vmin,190px)}#acts{--j:clamp(76px,22vmin,92px)}.ctl{bottom:max(12px,env(safe-area-inset-bottom))}}
+/* a phone held upright is too narrow for all three side by side: Jump sits above Slide */
+@media (max-width:460px){#acts{width:calc(var(--j)*1.04);height:calc(var(--j)*1.96)}#btnSlide{right:0}#btnJump{right:calc(var(--j)*.02);bottom:calc(var(--j)*.95)}}
+
+/* ---------- the puzzle: the board fills the screen, the question stands on a tablet above it ---------- */
+#pz{position:fixed;inset:0;pointer-events:none;z-index:3;visibility:hidden}
+#pz.in{visibility:visible}
+#pzShade{position:absolute;inset:0;--l:200px;--r:1080px;--t:90px;opacity:0;transition:opacity .7s;background:linear-gradient(90deg,rgba(9,6,3,.72) 0,rgba(9,6,3,.5) calc(var(--l) - 60px),rgba(9,6,3,0) calc(var(--l) + 90px),rgba(9,6,3,0) calc(var(--r) - 90px),rgba(9,6,3,.5) calc(var(--r) + 60px),rgba(9,6,3,.72) 100%),linear-gradient(180deg,rgba(9,6,3,.66) 0,rgba(9,6,3,0) var(--t))}
+#pz.in #pzShade{opacity:1}
+#pz.tall #pzShade{background:linear-gradient(180deg,rgba(9,6,3,.66) 0,rgba(9,6,3,0) var(--t))}
+/* the question: always in the same place, over the middle of the board. js/hud.js sets its box and
+   fits the letters to it. It slides away while the camera looks up at the diamonds. */
+#pzAsk{position:absolute;left:50%;top:var(--ay,10px);width:var(--aw,700px);height:var(--ah,84px);transform:translate(-50%,-150%);opacity:0;transition:transform .55s cubic-bezier(.2,1.15,.4,1),opacity .3s;
+  display:flex;align-items:center;justify-content:center;padding:0 clamp(22px,3vw,46px);filter:drop-shadow(0 8px 14px rgba(0,0,0,.5));isolation:isolate}
+#pzAsk.in{transform:translate(-50%,0);opacity:1}
+#pzAsk::before{content:"";position:absolute;inset:0;z-index:-1;border:22px solid transparent;border-image:var(--plaque-dark) 30 fill/22px/0 stretch}
+#pzAsk.good::before{border-image-source:var(--plaque-gold)}
+#pzText{font-weight:700;line-height:1.16;text-align:center;text-wrap:balance;color:#fff8e4;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+#pzText em{font-style:normal;color:#ffd366}
+#pzAsk.good #pzText{color:#2f1c06;text-shadow:0 1px 0 rgba(255,255,255,.45)}#pzAsk.good #pzText em{color:inherit}
+#pzAsk.new #pzText{animation:ask .4s cubic-bezier(.2,1.5,.4,1)}
+@keyframes ask{from{scale:.88;opacity:.1}to{scale:1;opacity:1}}
+#caption{position:fixed;left:50%;bottom:max(36px,env(safe-area-inset-bottom));transform:translate(-50%,10px);opacity:0;font-size:clamp(22px,3vw,34px);font-weight:600;
+  text-shadow:0 3px 14px rgba(0,0,0,.7);transition:opacity .5s,transform .5s;pointer-events:none;padding-bottom:6px;border-bottom:2px solid var(--gold)}
+#caption.in{opacity:1;transform:translate(-50%,0)}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:8}
+
+/* the start screen and the end. */
+.overlay{position:fixed;inset:0;display:none;z-index:10;align-items:flex-end;justify-content:center;padding:24px 16px max(28px,env(safe-area-inset-bottom))}
+.overlay.in{display:flex}
+#end{padding-bottom:max(clamp(24px,6vh,54px),env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(12,8,5,.4),rgba(12,8,5,0) 32%)}
+#end>div{animation:tsRise .7s cubic-bezier(.2,1.2,.4,1) both}
+#end svg{width:.9em;height:.9em}
+
+/* ---------- the start screen: the game's name as a carved sign, with the temple, the jungle and Mira behind it (js/title.js) ----------
+   Wide screens: the sign and the buttons stand at the right, Mira at the left, the temple between them. Upright: the sign
+   on top, the buttons at the bottom. The rules hang on classes, because js/cinematic.js cuts a copy of this screen in two
+   after Start. */
+#start{padding:0;display:none}
+#start.in{display:block;animation:tsIn .5s ease-out both}
+#start.out{animation:tsOut .5s ease-in both;pointer-events:none}
+#start.out .ts{animation:tsAway .5s ease-in both}
+body.titled #vignette{opacity:0}
+.ts{--w:min(43vw,79vh);position:absolute;inset:0;pointer-events:none}
+.ts-box{position:absolute;left:73%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:min(3.4vh,30px)}
+.ts-head{display:flex;flex-direction:column;align-items:center;isolation:isolate;animation:tsFloat 6s ease-in-out 1.6s infinite}
+/* the sign: a soft light behind it keeps the leaves away from its outline */
+.ts-logo{position:relative;margin:0;width:var(--w);aspect-ratio:1440/917;font-size:0}
+.ts-logo::before{content:"";position:absolute;inset:-7% -9%;background:radial-gradient(closest-side,rgba(255,244,205,.42),rgba(255,240,195,.18) 60%,rgba(255,236,180,0));animation:tsIn .9s ease-out .35s both}
+.ts-sign{position:absolute;inset:0;isolation:isolate}
+.ts-sign>*{animation:tsDrop .95s cubic-bezier(.2,1.35,.4,1) .1s both}
+.ts-sign img{position:absolute;inset:0;width:100%;height:100%;display:block;filter:drop-shadow(0 14px 14px rgba(28,16,4,.32))}
+/* light that runs over the letters now and then, and the glow round the crystal (weak in its middle, so that the facets stay clear) */
+.ts-glint{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:soft-light}
+#logoShape{mask-type:alpha}
+.ts-glint .ray{animation:tsGlint 7s ease-in-out 2.4s infinite}
+.ts-gem{position:absolute;left:50%;top:26.8%;width:30%;aspect-ratio:1;margin:-15% 0 0 -15%;border-radius:50%;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(130,225,255,.07) 14%,rgba(130,225,255,.4) 38%,rgba(90,190,255,.2) 62%,rgba(90,190,255,0))}
+.ts-gem::before{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:tsGem 2.8s ease-in-out infinite}
+.spark{position:absolute;width:7%;aspect-ratio:1;color:#fffbe6;filter:drop-shadow(0 0 5px rgba(255,226,140,.95));opacity:0;pointer-events:none}
+.ts-sign .spark{animation:tsTwinkle 3.8s ease-in-out infinite}
+.ts-sign .s1{left:16%;top:26.6%;animation-delay:1.5s}.ts-sign .s2{left:50.5%;top:12.8%;width:8.5%;animation-delay:2.5s}
+.ts-sign .s3{left:88%;top:57.4%;width:6%;animation-delay:3.3s}.ts-sign .s4{left:8%;top:58.5%;width:5%;animation-delay:4.2s}
+
+/* which part of the game this is: the game's own tablet, hung from the sign by two gold chains */
+.ts-sub{--e:clamp(13px,calc(var(--w)*.044),30px);--c:calc(var(--w)*.05);position:relative;z-index:-1;margin:calc(var(--c)*.62) 0 0;padding:0 calc(var(--w)*.035);border-width:var(--e);border-image-width:var(--e);
+  font-size:calc(var(--w)*.078);font-weight:700;line-height:1.2;white-space:nowrap;color:var(--cream);text-shadow:0 .07em 0 rgba(0,0,0,.35);filter:drop-shadow(0 .16em 0 rgba(10,24,21,.9)) drop-shadow(0 .3em .24em rgba(20,10,2,.4));animation:tsHang .8s cubic-bezier(.3,1.5,.5,1) .55s both;transform-origin:50% -40%}
+.ts-sub span{display:block;margin:calc(var(--e)*-.52) 0}
+.ts-sub::before,.ts-sub::after{content:"";position:absolute;z-index:-1;bottom:calc(100% + var(--e) - .12em);width:.17em;height:calc(var(--c)*1.5);border-radius:.1em;
+  background:repeating-linear-gradient(180deg,#ffe39a 0 .13em,#c98f2c .13em .2em,#7a5316 .2em .26em);box-shadow:0 0 0 .025em #5a3c0e}
+.ts-sub::before{left:9%}.ts-sub::after{right:9%}
+
+/* the button: a gold tablet like the Jump tablet of the game, with a frame that goes out from it like a ring */
+.ts-btns{display:flex;flex-direction:column;align-items:center;gap:min(2.4vh,18px);pointer-events:auto;animation:tsRise .7s cubic-bezier(.2,1.3,.4,1) .7s both}
+.ts-start{--b:clamp(24px,3.7vh,40px);position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:.36em;min-width:clamp(214px,calc(var(--w,560px)*.49),430px);height:clamp(64px,10.4vh,116px);padding:0 34px 2px;border:0;background:none;cursor:pointer;
+  color:#2c1b05;font:700 clamp(28px,4.5vh,52px)/1 var(--font);letter-spacing:.01em;text-shadow:0 1.5px 0 rgba(255,248,220,.65);filter:drop-shadow(0 7px 0 #6f4d13) drop-shadow(0 14px 12px rgba(20,10,2,.42));transition:translate .1s,filter .12s}
+.ts-start::before,.ts-start::after{content:"";position:absolute;inset:0;z-index:-1;border:var(--b) solid transparent;border-image:var(--plaque-gold) 30 fill/var(--b)/0 stretch}
+.ts-start::after{z-index:-2;border-image-source:url("../assets/images/ui/ring.svg");opacity:0;animation:tsRing 2.4s ease-out 1.8s infinite}
+.ts-start svg{width:.72em;height:.72em;flex:none}
+.ts-start:hover{filter:brightness(1.07) drop-shadow(0 7px 0 #6f4d13) drop-shadow(0 14px 12px rgba(20,10,2,.42))}
+.ts-start:active{translate:0 5px;filter:brightness(1.1) drop-shadow(0 2px 0 #6f4d13) drop-shadow(0 6px 6px rgba(20,10,2,.42))}
+.ts-start[disabled],.ts-skip[disabled]{cursor:default}
+.ts-start:focus-visible,.ts-skip:focus-visible{outline:3px solid #fffbe6;outline-offset:7px;border-radius:14px}
+.ts-start:focus:not(:focus-visible),.fresh .ts-start:focus-visible{outline:none}       /* (.fresh: put there by the page, no key pressed yet) */
+/* past the way to the gate, straight to the lesson: a teal tablet, quieter than Start */
+.ts-skip{--b:clamp(16px,2.3vh,22px);position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:.5em;height:clamp(48px,7vh,68px);padding:0 clamp(24px,3.4vh,36px) 1px;border:0;background:none;color:var(--cream);font:600 clamp(18px,2.7vh,27px)/1 var(--font);white-space:nowrap;cursor:pointer;
+  filter:drop-shadow(0 4px 0 rgba(10,24,21,.9)) drop-shadow(0 8px 10px rgba(0,0,0,.35));transition:translate .1s,filter .12s}
+.ts-skip::before{content:"";position:absolute;inset:0;z-index:-1;border:var(--b) solid transparent;border-image:var(--plaque) 30 fill/var(--b)/0 stretch}
+.ts-skip svg{width:.86em;height:.86em;flex:none;color:var(--gold2)}
+.ts-skip:hover{filter:brightness(1.15) drop-shadow(0 4px 0 rgba(10,24,21,.9)) drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+.ts-skip:active{translate:0 3px;filter:brightness(1.1) drop-shadow(0 1px 0 rgba(10,24,21,.9)) drop-shadow(0 4px 5px rgba(0,0,0,.35))}
+
+@media (orientation:portrait){
+  .ts{--w:min(88vw,46vh)}
+  .ts-box{left:0;right:0;top:calc(max(6px,env(safe-area-inset-top)) + 1.4vh);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 2.4vh);transform:none;justify-content:space-between}
+}
+@media (min-aspect-ratio:1/1) and (max-aspect-ratio:3/2){.ts{--w:min(50vw,79vh)}.ts-box{left:71.5%}}
+/* very flat screens (a phone held sideways): the buttons stand side by side */
+@media (max-height:460px) and (orientation:landscape){.ts{--w:min(41vw,76vh)}.ts-box{left:min(73%,100% - 204px);gap:10px}.ts-btns{flex-direction:row;gap:12px}.ts-start{--b:20px;height:56px;min-width:0;font-size:25px;padding:0 24px 2px}.ts-skip{--b:15px;height:46px;font-size:16px;padding:0 18px 1px}}
+
+@keyframes tsIn{from{opacity:0}to{opacity:1}}
+@keyframes tsOut{to{opacity:0}}
+@keyframes tsAway{to{transform:scale(1.05)}}
+@keyframes tsDrop{from{opacity:0;transform:translateY(-34%) scale(1.12)}35%{opacity:1}to{opacity:1;transform:none}}
+@keyframes tsHang{from{opacity:0;transform:translateY(-60%) rotate(-2.4deg)}40%{opacity:1}to{opacity:1;transform:none}}
+@keyframes tsRise{from{opacity:0;transform:translateY(22px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes tsFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.2%) rotate(.25deg)}}
+@keyframes tsGlint{0%{transform:none}24%,100%{transform:translateX(2100px)}}
+@keyframes tsGem{0%,100%{opacity:.1;transform:scale(.8)}50%{opacity:.9;transform:scale(1.12)}}
+@keyframes tsTwinkle{0%,62%,100%{opacity:0;transform:scale(.2) rotate(0)}74%{opacity:1;transform:scale(1) rotate(35deg)}86%{opacity:0;transform:scale(.3) rotate(70deg)}}
+@keyframes tsRing{0%{opacity:.95;transform:none}70%,100%{opacity:0;transform:scale(1.13,1.42)}}
+
+#loading{position:fixed;inset:0;z-index:12;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#2a1c0e,#0c0805 70%);transition:opacity .6s}
+#loading.gone{opacity:0;pointer-events:none}
+#loading .wrap{width:min(420px,86vw,84vh);text-align:center}
+#loading img{display:block;width:100%;height:auto;margin:0 auto}
+#loading p{margin:8px 0 18px;font-size:clamp(20px,3vw,28px);font-weight:600;line-height:1.2}
+.bar{height:12px;border-radius:8px;background:rgba(253,243,215,.12);border:1px solid rgba(217,180,90,.5);overflow:hidden}
+#loadBar{height:100%;transform:scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,#d9b45a,#f6d27a);transition:transform .3s}
+#loadText{margin-top:12px;font-size:15px;color:#d8c9a6;min-height:1.4em}
+@media (max-width:700px){#banner{top:calc(max(14px,env(safe-area-inset-top)) + 56px);max-width:94vw}#banner::before,#banner::after{display:none}#nodes i{width:14px;height:14px}#nodes u{width:9px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}      /* (none, not a very short one: what js/learn/page.js measures right after a change has to be the new size) */
+  .hl .hl-ring{animation:none;opacity:.9;scale:1.1}.hl .hl-ring+.hl-ring{opacity:0}.stick.hl .knob{animation:none!important}
+  .ts-head,.ts-sign .spark,.ts-glint .ray,.ts-gem::before,.ts-start::after{animation:none!important}.ts-gem::before{opacity:.4}}

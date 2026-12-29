@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title data-i18n="gameTitle"></title>
+<meta name="description" content="" data-i18n-attr="content:metaDescription">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0805">
+<link rel="icon" href="assets/images/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/cinematic.css">
+<link rel="stylesheet" href="css/lesson.css">
+</head>
+<body>
+<div id="loading"><div class="wrap">
+  <img src="assets/images/ui/logo.webp" alt="" data-i18n-attr="alt:gameName" width="1440" height="917">
+  <p data-i18n="titleSection"></p>
+  <div class="bar"><div id="loadBar"></div></div>
+  <div id="loadText" data-i18n="loadStart"></div>
+</div></div>
+<div id="stage"></div>
+<div id="vignette"></div>
+
+<div id="chip" aria-live="polite"><span id="chipLevel"></span><span id="chipName"></span></div>
+<div id="banner" class="tablet" role="status" aria-live="polite" aria-hidden="true"><span id="bannerText"></span></div>
+
+<div id="pz" aria-hidden="true">
+  <div id="pzShade"></div>
+  <div id="pzAsk" role="status" aria-live="polite"><span id="pzText"></span></div>
+</div>
+
+<!-- the lesson: its board is drawn in 3D, these lie over it (js/learn/page.js) -->
+<div id="lesson" data-i18n-attr="aria-label:ariaLesson">
+  <button id="faceBtn" type="button" data-i18n-attr="aria-label:ariaAgain;title:ariaAgain"></button>
+  <div id="say" role="status" aria-live="polite"><span id="sayText"></span></div>
+  <div id="hits"></div>
+  <div id="bar">
+    <button id="backBtn" type="button" data-i18n-attr="aria-label:btnBack;title:btnBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M15.5 4.5 8 12l7.5 7.5"/></svg></button>
+    <button id="pauseBtn" type="button" data-i18n-attr="aria-label:btnPause;title:btnPause"><svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4.5h3.8a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1zm8.2 0H18a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-3.8a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z"/></svg><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.2c0-1.1 1.2-1.8 2.2-1.2l11 7c.9.6.9 1.9 0 2.5l-11 7c-1 .6-2.2-.1-2.2-1.2z"/></svg></button>
+    <button id="nextBtn" type="button" data-i18n-attr="aria-label:btnSkip;title:btnSkip"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M8.5 4.5 16 12l-7.5 7.5"/></svg></button>
+  </div>
+  <button id="paused" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.2c0-1.1 1.2-1.8 2.2-1.2l11 7c.9.6.9 1.9 0 2.5l-11 7c-1 .6-2.2-.1-2.2-1.2z"/></svg><span data-i18n="btnContinue"></span></button>
+  <div id="list" role="listbox"></div>
+</div>
+
+<!-- the hand that shows how something is done -->
+<div id="hand" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M24 6c3.3 0 5.5 2.4 5.5 5.7V28l3-.6c2.5-.5 4.6.7 5.4 2.5 2.8-.8 5.3.4 6.2 2.7 3.5-.8 6.4 1.3 6.4 5.2v7.3C50.5 53 45.5 59 36.5 59h-3c-5.7 0-9.3-2.3-12-6.3L11.7 38.2c-1.5-2.3-1.2-5.1.7-6.5 2-1.5 4.5-1 6.1.9V11.7C18.5 8.4 20.7 6 24 6z" fill="#fffaf0" stroke="#3a2410" stroke-width="3.4" stroke-linejoin="round"/></svg></div>
+
+<div id="topRight">
+  <div id="nodes" aria-hidden="true"></div>
+  <button id="skipBtn" type="button" data-i18n="btnSkip" hidden></button>
+  <button id="muteBtn" class="round" type="button" data-i18n-attr="aria-label:ariaSoundOff" aria-pressed="false">
+    <svg class="on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    <svg class="off" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+  </button>
+  <button id="menuBtn" class="round" type="button" data-i18n-attr="aria-label:ariaMenu;title:ariaMenu" aria-expanded="false" hidden><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.2a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zm0 6.5a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zm0 6.5a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6z"/></svg></button>
+</div>
+
+<div id="pad" class="ctl" data-i18n-attr="aria-label:ariaMove">
+  <div class="stick pop" id="stick" role="group" data-i18n-attr="aria-label:ariaStick">
+    <div class="stick-base" aria-hidden="true"></div>
+    <span class="hl-ring" aria-hidden="true"></span><span class="hl-ring" aria-hidden="true"></span>
+    <span class="stick-groove" aria-hidden="true"></span>
+    <svg class="chev l" viewBox="0 0 20 30" aria-hidden="true"><path fill="currentColor" d="M17 2 3 15l14 13V20l-5-5 5-5z"/></svg>
+    <svg class="chev r" viewBox="0 0 20 30" aria-hidden="true"><path fill="currentColor" d="M3 2l14 13L3 28V20l5-5-5-5z"/></svg>
+    <div class="knob" id="knob" aria-hidden="true"><i></i></div>
+  </div>
+</div>
+<div id="acts" class="ctl" data-i18n-attr="aria-label:ariaActs">
+  <button class="act pop" id="btnSlide" type="button" tabindex="-1" data-act="down" data-i18n-attr="aria-label:ariaSlide">
+    <span class="hl-ring"></span><span class="hl-ring"></span>
+    <svg class="fig" viewBox="0 0 100 100" aria-hidden="true"><path id="figSlide" d="M25.7 27.7Q27 26.8 28.7 26.9Q30.4 27 32 28Q33.6 28.9 34.2 30.8Q34.8 32.6 36.5 33.7Q38.2 34.8 38.6 36.6Q39.1 38.5 39.7 38.5Q40.4 38.5 39.9 39.6Q39.5 40.7 38 41.3Q36.6 41.9 37.1 42.9Q37.5 43.9 36.9 45.5Q36.4 47.1 36.6 47.4Q36.8 47.7 39.1 47.6Q41.4 47.5 45.1 46.3Q48.8 45.1 49.6 45.3Q50.5 45.5 52.6 45.1Q54.7 44.8 59.1 43Q63.5 41.2 65.4 41.7Q67.3 42.2 67.4 42.7Q67.5 43.1 66.9 43.7Q66.4 44.3 65.3 44.9Q64.1 45.4 64.6 46Q65.1 46.6 64.9 47.1Q64.7 47.6 60.3 48.4Q55.9 49.1 54.4 49.8Q52.9 50.6 52 51.7Q51 52.8 48.4 53.3Q45.9 53.9 46.1 54.4Q46.3 54.9 48 56.1Q49.8 57.3 54.4 57.3Q59.1 57.4 64.3 56.9Q69.6 56.4 71.1 56.7Q72.5 57.1 76.7 57.1Q80.9 57.1 82.2 58Q83.6 58.8 86.3 58.3Q89 57.8 90.2 55.8Q91.4 53.9 92.2 53.3Q92.9 52.8 93.8 52.8Q94.6 52.8 95.6 53.5Q96.6 54.3 97.8 54.5Q99 54.7 99.5 55.8Q100 56.9 99.8 58.2Q99.7 59.6 99 61.5Q98.3 63.5 97.5 64.5Q96.7 65.5 96 67.7Q95.3 69.9 94.8 70.5Q94.4 71.1 93.6 71.3Q92.9 71.6 88.2 70.3Q83.6 69.1 82.4 69.3Q81.1 69.5 80.3 70Q79.4 70.6 73.4 70.1Q67.4 69.6 62.6 70.2Q57.8 70.8 52.6 70.8Q47.3 70.8 44.5 70.1Q41.7 69.4 37 69.6Q32.4 69.8 31 68.4Q29.7 67 27.5 67.4Q25.2 67.9 23.7 67.3Q22.1 66.7 20.9 67.8Q19.7 68.9 19.4 69.6Q19.1 70.3 19.5 71.2Q19.9 72.1 19.7 72.5Q19.4 73 17.2 72.6Q15 72.3 12.7 72.8Q10.5 73.3 8.5 72.9Q6.4 72.5 6.1 72.1Q5.7 71.8 5.9 71.2Q6.1 70.6 9.9 68.8Q13.7 67.1 15.2 65.3Q16.6 63.5 16.5 60.2Q16.4 56.9 17.4 54.9Q18.4 52.9 16.8 52.6Q15.2 52.2 13.4 53.1Q11.5 53.9 9.9 53.8Q8.3 53.7 8.3 53.4Q8.2 53 9.2 52Q10.2 51 8.7 50.9Q7.2 50.9 7.1 50.6Q7.1 50.2 7.7 49.4Q8.3 48.5 9.8 47.7Q11.2 46.8 8.9 46.1Q6.6 45.4 5.6 46.3Q4.7 47.2 4.2 46.1Q3.7 45.1 4.4 43.5Q5 41.9 4.6 41.6Q4.2 41.3 3.3 41.3Q2.5 41.3 1.5 42.3Q0.5 43.3 0.3 41.7Q0.1 40.2 0.9 39.1Q1.7 38.1 3.4 37.6Q5.1 37.2 4.9 35.9Q4.7 34.6 4.9 33.8Q5.2 33.1 6.3 34Q7.4 35 8.1 34.8Q8.8 34.7 9.6 33.8Q10.5 32.8 10.8 31.6Q11 30.4 12.5 29.6Q14 28.8 16.1 28.9Q18.1 29 20.2 30.7Q22.3 32.3 24.6 31.6Q27 30.9 28.9 31.1Q30.9 31.3 31 31Q31.1 30.6 29.9 29.7Q28.7 28.8 26.6 28.7Q24.4 28.6 25.7 27.7Z"/></svg><b data-i18n="btnSlide"></b>
+  </button>
+  <button class="act pop" id="btnJump" type="button" tabindex="-1" data-act="up" data-i18n-attr="aria-label:ariaJump">
+    <span class="hl-ring"></span><span class="hl-ring"></span>
+    <svg class="fig" viewBox="0 0 100 100" aria-hidden="true"><path id="figJump" d="M31 0.4Q31.5 0.1 33 0.2Q34.6 0.3 35.6 1Q36.6 1.6 38 4Q39.5 6.3 41.3 6.4Q43 6.5 44.7 7.4Q46.4 8.2 47 9.1Q47.6 10 48.1 12Q48.7 14 49.5 14Q50.2 14 52.4 13Q54.6 12.1 56.9 12Q59.2 12 57.9 10.8Q56.6 9.6 54.5 9.4Q52.4 9.1 53.4 8.3Q54.3 7.5 56 7.4Q57.7 7.2 59.7 8.3Q61.7 9.5 62.5 11.8Q63.3 14.1 64.6 14.3Q65.9 14.4 66.9 15Q67.8 15.7 68.4 16.8Q68.9 17.9 68.7 19.5Q68.5 21 69.5 21.2Q70.4 21.4 70.4 21.7Q70.4 22.1 69.7 22.8Q68.9 23.5 67.3 23.8Q65.7 24.1 65.5 25.1Q65.4 26.2 66 27.1Q66.6 27.9 65 30.6Q63.5 33.3 62 33.7Q60.6 34.1 60.9 34.6Q61.3 35.1 63.3 35.7Q65.4 36.4 67.8 36Q70.2 35.6 71.9 36Q73.6 36.4 75.9 35.9Q78.2 35.3 80.5 32.9Q82.8 30.5 84.7 30.4Q86.6 30.3 88.3 31.2Q89.9 32.1 89.7 32.6Q89.4 33.1 88.2 33.6Q86.9 34.2 85.9 35.2Q84.9 36.2 85 36.6Q85.1 37.1 86.2 37.5Q87.3 38 87.2 38.7Q87.1 39.4 83.4 39.4Q79.7 39.3 76.6 40.7Q73.6 42.1 72.8 43Q72 43.9 70.5 44.3Q68.9 44.6 64.6 44Q60.2 43.4 59.2 44.6Q58.3 45.9 57.9 48.7Q57.6 51.5 57.2 52.4Q56.7 53.3 59.8 55.5Q62.8 57.7 65.2 60Q67.7 62.3 68.8 63.7Q69.9 65.1 70.4 66.5Q71 67.9 70.2 72.1Q69.4 76.2 68.4 78.6Q67.5 81 66.7 81.5Q65.9 82.1 65.5 82.8Q65.1 83.6 65.5 84.7Q65.9 85.9 65.4 88.8Q64.9 91.8 65.9 94.2Q66.9 96.7 66.6 97.7Q66.3 98.7 65.6 99.3Q64.8 99.9 63.8 99.8Q62.8 99.7 61.5 98.9Q60.2 98.2 58.8 96Q57.4 93.9 56.6 93.5Q55.9 93.1 55 91.9Q54.1 90.8 54.2 89.9Q54.3 89 56.3 85.4Q58.4 81.8 58 80.6Q57.7 79.5 57.7 76.9Q57.7 74.4 58 72.7Q58.4 71 58.2 70.1Q57.9 69.2 56.9 68.5Q55.9 67.8 52.9 71.8Q49.9 75.9 47.9 77.8Q45.9 79.7 44.7 80.1Q43.6 80.5 42.7 81.5Q41.9 82.6 42 83.5Q42.2 84.4 41 87.1Q39.7 89.7 40.2 92.6Q40.7 95.4 40.2 96.8Q39.7 98.2 38.6 98.7Q37.4 99.2 35.6 98.3Q33.8 97.4 33 96Q32.1 94.6 31.7 93.1Q31.3 91.5 30.4 90.5Q29.5 89.5 29.3 87.7Q29 85.9 31 83.8Q33 81.8 33.7 80.5Q34.4 79.2 35.6 78.6Q36.8 77.9 37.2 77.2Q37.6 76.4 37.6 75.1Q37.6 73.8 39.8 70.3Q42 66.7 41 63.5Q40 60.3 39.7 57.6Q39.4 54.9 37.5 53.2Q35.6 51.5 34.4 49.4Q33.1 47.2 33.2 46.7Q33.3 46.2 34.2 45.4Q35.2 44.6 33 43.7Q30.7 42.8 29.1 42.7Q27.4 42.6 25.2 42.9Q23 43.2 20.5 44.3Q17.9 45.4 17.5 44.9Q17.1 44.4 17.9 43.3Q18.6 42.3 18.3 41.8Q17.9 41.2 16.5 40.9Q15.1 40.5 13.4 41.1Q11.8 41.8 11 41.5Q10.2 41.3 10.3 40.8Q10.5 40.3 11.7 39.4Q12.9 38.5 11.9 37.7Q10.8 36.9 11 36.3Q11.3 35.7 13.8 35.5Q16.4 35.4 19.2 36.7Q22 37.9 25.1 37.5Q28.2 37.1 30.5 35.7Q32.8 34.4 36.4 34.4Q40 34.3 41.5 34.1Q43 33.8 43.9 33.2Q44.7 32.6 44.5 32.2Q44.3 31.9 43.4 31.7Q42.5 31.6 39.1 32.3Q35.6 33.1 32.9 31.8Q30.2 30.6 27.8 30.5Q25.4 30.5 25.6 29.9Q25.7 29.2 26.4 28.5Q27.1 27.7 28.6 26.9Q30 26.2 31.4 26.2Q32.8 26.2 35.9 27.6Q38.9 29 42.1 28.7Q45.3 28.4 45.7 27.1Q46.1 25.9 45.6 24.2Q45.1 22.4 43 23.7Q41 25.1 38.6 25.2Q36.1 25.4 34.1 24.5Q32 23.6 29.6 20.9Q27.1 18.1 26.3 18.1Q25.4 18 24.6 18.9Q23.9 19.7 23.6 19.6Q23.4 19.5 23.5 17.8Q23.6 16.2 25.1 14.9Q26.5 13.6 26.2 11.7Q25.9 9.7 25.6 9.1Q25.3 8.5 24.3 7.7Q23.3 7 21.8 7.7Q20.3 8.4 20.4 7.4Q20.6 6.4 21.4 5.3Q22.3 4.1 23.7 3.5Q25.1 2.8 27.3 3.1Q29.5 3.4 31.2 4.5Q33 5.6 33.1 4.6Q33.2 3.6 31.9 2.1Q30.6 0.7 31 0.4Z"/></svg><b data-i18n="btnJump"></b>
+  </button>
+</div>
+<div id="caption"></div>
+<div id="fade"></div>
+
+<!-- the start screen: the sign with the game's name, the tablet that hangs from it, the buttons; behind them the 3D picture of js/title.js -->
+<div id="start" class="overlay" role="dialog" aria-modal="true" aria-labelledby="startTitle startSection">
+  <div class="ts"><div class="ts-box">
+    <div class="ts-head">
+      <h1 class="ts-logo" id="startTitle"><span class="ts-sign">
+        <img src="assets/images/ui/logo.webp" alt="" data-i18n-attr="alt:gameName" width="1440" height="917" draggable="false">
+        <i class="ts-gem" aria-hidden="true"></i>
+        <svg class="ts-glint" viewBox="0 0 1440 917" aria-hidden="true"><defs><mask id="logoShape"><image href="assets/images/ui/logo.webp" width="1440" height="917"/></mask><linearGradient id="logoLight" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g mask="url(#logoShape)"><g class="ray"><path fill="url(#logoLight)" d="M-620 917-370 0H50L-200 917z"/></g></g></svg>
+        <svg class="spark s1" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.9 7.6 3.4 10.6 12 12-8.6 1.4-11.1 4.4-12 12-.9-7.6-3.4-10.6-12-12C8.6 10.6 11.1 7.6 12 0z"/></svg>
+        <svg class="spark s2" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.9 7.6 3.4 10.6 12 12-8.6 1.4-11.1 4.4-12 12-.9-7.6-3.4-10.6-12-12C8.6 10.6 11.1 7.6 12 0z"/></svg>
+        <svg class="spark s3" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.9 7.6 3.4 10.6 12 12-8.6 1.4-11.1 4.4-12 12-.9-7.6-3.4-10.6-12-12C8.6 10.6 11.1 7.6 12 0z"/></svg>
+        <svg class="spark s4" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.9 7.6 3.4 10.6 12 12-8.6 1.4-11.1 4.4-12 12-.9-7.6-3.4-10.6-12-12C8.6 10.6 11.1 7.6 12 0z"/></svg>
+      </span></h1>
+      <p class="ts-sub tablet" id="startSection"><span data-i18n="titleSection"></span></p>
+    </div>
+    <div class="ts-btns">
+      <button class="ts-start" id="startBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.4c0-1.5 1.6-2.4 2.9-1.6l13.6 8.5c1.2.8 1.2 2.6 0 3.4L7.9 22.2C6.6 23 5 22.1 5 20.6z"/></svg><span data-i18n="btnStart"></span></button>
+      <button class="ts-skip" id="skipStartBtn" type="button"><span data-i18n="btnSkipStart"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M4.5 5l7 7-7 7M12.5 5l7 7-7 7"/></svg></button>
+    </div>
+  </div></div>
+</div>
+<div id="end" class="overlay" role="dialog" data-i18n-attr="aria-label:ariaEnd">
+  <div>
+    <button class="ts-start" id="gameBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.2c0-1.1 1.2-1.8 2.2-1.2l11 7c.9.6.9 1.9 0 2.5l-11 7c-1 .6-2.2-.1-2.2-1.2z"/></svg><span data-i18n="btnUnlock"></span></button>
+    <button class="ts-start" id="replayBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" d="M19.6 13.2a7.8 7.8 0 1 1-2.3-6.3"/><path fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M20.6 2.6v6.6h-6.6z"/></svg><span data-i18n="btnReplay"></span></button>
+  </div>
+</div>
+<div id="menu" role="menu"></div>
+
+<script src="js/i18n.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>
