@@ -220,7 +220,7 @@
   S.set = function (tree, o) {
     o = o || {};
     var self = this, out = this.layout(tree), here = {}, nth = 0, dur = o.quick ? 0 : o.dur || D.REVEAL, moved = false, gap = o.gap || STEP;
-    this.tree = tree;
+    this.tree = tree; if (!o.keep) this.asked = null;
     if (o.wait) out.forEach(function (p) { p.n.hide = true; });
     if (!o.keep) this.clearLinks();
     out.forEach(function (p) { if (RM.CONFIG.debug && here[p.n.key]) console.error('two things on the wall are called ' + p.n.key); here[p.n.key] = p; });
@@ -288,7 +288,7 @@
       if (it.tile && it.tile !== this.items[it.tile.key]) it.tile.to(this.inside(it.tile.expr, p), o);
     } else it.to({ x: p.x, y: p.y, w: p.w }, o);
   };
-  S.dress = function (it, n, quick) { it.setMarks(n.m || [], quick); it.outline(n.out || null, quick ? { dur: 0 } : null).to({ shine: n.fine ? 0 : 1 }, { dur: quick ? 0 : D.NORMAL }); it.good(true); };
+  S.dress = function (it, n, quick) { it.setMarks(n.m || [], quick); it.outline(n.out || null, quick ? { dur: 0 } : null).to({ shine: n.fine ? 0 : 1 }, { dur: quick ? 0 : D.NORMAL }); it.good(true).choice(false); };
   S.drop = function (key, quick) {
     var it = this.items[key], a = it.kind === 'slot' ? it.tile : null;
     delete this.items[key];
@@ -299,27 +299,49 @@
 
   /* ---------------- boxes ----------------
      A box holds one block: an answer chosen from its list (fill), or a block that was dragged there (put). */
-  /* The place and size of what is in a box: p is the box's place. The block fills it, up to its button, if it has one. */
+  /* How large an expression can be written on a block with an arrow (at: L.choiceAt), at most fs. */
+  function fitting(expr, fs, at) { return Math.min(fs, 2 * at.room / Math.max(0.1, L.exprWidth(expr)), (at.foot + 0.035) / L.foot(expr)); }
+  /* The place and size of what is in a box: p is the box's place. The block fills it, and what is written on it stands in the
+     middle, also while there is an arrow beside it (Tile.choice): just as much is then left free on the other side.
+     The block's face is a little nearer to the eye than the box. It is put where, as it is seen, it lies in the box's middle
+     (near: how much smaller, and nearer to the middle of the screen, it is for that). */
   S.inside = function (expr, p) {
-    var n = p.n, k = p.k, rim = L.RIM * k, w = p.w - 2 * rim, x = p.x;
-    if (n.look !== 'drop' && !n.shut) { w = L.arrowAt(p.w, p.h).room + p.w / 2 - rim; x = p.x - p.w / 2 + rim + w / 2; }
-    return { x: x, y: p.y, z: L.SET, w: w, h: p.h - 2 * rim, fs: Math.min(n.fs_ * k, (w - 0.3 * k) / Math.max(0.1, L.exprWidth(expr))) };
+    var n = p.n, k = p.k, rim = L.RIM * k, w = p.w - 2 * rim, h = p.h - 2 * rim, fs = n.fs_ * k;
+    var near = 1 - (L.SET + L.FACE_Z) / this.ov.dist, mid = this.ov.board.D.mid;
+    return { x: p.x * near, y: (p.y + mid) * near - mid, z: L.SET, w: w * near, h: h * near, low: n.low ? 1 : 0,
+      fs: n.look === 'drop' || n.shut ? Math.min(fs, (w - 0.3 * k) / Math.max(0.1, L.exprWidth(expr))) : fitting(expr, fs, L.choiceAt(w, h, n.low)) };
   };
-  /* An answer: its block drops into the box. quick: it is there already. */
+  /* The boxes of a question and the answers they offer: { key: { of: [answers] } }. The arrow on an answer is at its right end.
+     In a narrow box the answers would have to be smaller for that: if they can be larger with the arrow under them, it is
+     there, and in all boxes of the question at the same place. */
+  S.offer = function (boxes) {
+    var self = this, keys = Object.keys(boxes);
+    /* How large the smallest answer is then, compared with its full size. */
+    function least(low) {
+      return Math.min.apply(null, keys.map(function (key) {
+        var p = self.items[key].goal, fs = p.n.fs_ * p.k, at = L.choiceAt(p.w - 2 * L.RIM * p.k, p.h - 2 * L.RIM * p.k, low);
+        return Math.min.apply(null, boxes[key].of.map(function (e) { return fitting(e, fs, at) / fs; }));
+      }));
+    }
+    var low = least(true) > least(false) + 0.06;
+    this.asked = boxes;
+    keys.forEach(function (key) { var s = self.items[key]; s.goal.n.low = low; if (s.tile) s.tile.set(self.inside(s.tile.expr, s.goal)); });
+  };
+  /* An answer: its block drops into the box. It can be changed until the box is shut. quick: it is there already. */
   S.fill = function (key, expr, quick) {
-    var s = this.items[key], g = this.inside(expr, s.goal), t = s.tile;
-    if (t) { t.outline(null).to(g, { dur: D.NORMAL, ease: EZ.OUT }); if (t.expr !== expr) { t.write(expr); t.pop(); } return t; }
+    var s = this.items[key], g = this.inside(expr, s.goal), t = s.tile, open = !s.goal.n.shut;
+    if (t) { t.outline(null).choice(open).to(g, { dur: D.NORMAL, ease: EZ.OUT }); if (t.expr !== expr) { t.write(expr); t.pop(); } return t; }
     t = s.tile = new L.Tile(key + '=', { e: expr, w: g.w, h: g.h, fs: g.fs, answer: true, seed: key });
-    t.set({ x: g.x, y: g.y, z: g.z });
+    t.set({ x: g.x, y: g.y, z: g.z, low: g.low }).choice(open, D.FAST);
     s.dirty = true; this.ov.board.stage.add(t.g);
     if (!quick) t.set({ z: 0.55, s: 0.82 }).to({ s: 1 }, { dur: D.FAST, ease: EZ.OUT }).to({ z: g.z }, { dur: D.NORMAL, ease: EZ.IN });
     return t;
   };
-  /* The answer is right: the box does not ask any more, its button goes and the block fills it. */
+  /* The answer is right: the box does not ask any more, and the arrow goes. */
   S.lock = function (key) {
     var s = this.items[key], p = s.goal;
     p.n.shut = true; s.calling = false; s.to({ arrow: 0 }, { dur: D.NORMAL, ease: EZ.OUT });
-    if (s.tile) s.tile.to(this.inside(s.tile.expr, p), { dur: D.SLOW, ease: EZ.INOUT });
+    if (s.tile) s.tile.choice(false).to(this.inside(s.tile.expr, p), { dur: D.SLOW, ease: EZ.INOUT });
   };
   S.put = function (key, into) {
     var t = this.items[key], s = this.items[into];
@@ -418,7 +440,7 @@
     var self = this;
     this.clearLinks();
     Object.keys(this.items).forEach(function (k) { self.drop(k, true); });
-    this.gone.forEach(function (g) { g.it.dispose(); }); this.gone = []; this.now = {}; this.tree = null;
+    this.gone.forEach(function (g) { g.it.dispose(); }); this.gone = []; this.now = {}; this.tree = this.asked = null;
   };
   /* The board is a new one (the screen has changed): everything moves over to it. */
   S.move = function () {
@@ -426,6 +448,7 @@
     for (var k in this.items) { st.add(this.items[k].g); if (this.items[k].tile) st.add(this.items[k].tile.g); }
     this.gone.forEach(function (g) { st.add(g.it.g); }); this.links.forEach(function (l) { st.add(l.g); });
     if (this.tree) this.set(this.tree, { quick: true, keep: true });
+    if (this.asked) this.offer(this.asked);
     this.links.forEach(function (l) { if (l.ends) { var e = q.ends(l.ends[0], l.ends[1]); l.a = e[0]; l.b = e[1]; l.dirty = true; } });
   };
 

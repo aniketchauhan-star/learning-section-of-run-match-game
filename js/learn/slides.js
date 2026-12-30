@@ -243,13 +243,15 @@
     function under(list) { return tablet && list.length > 1 ? H(0.7, list) : list; }          // (on a tablet held upright beside each other, so that the blocks can be larger)
     var row = H(0.5, o.notes ? [V(0.3, [l].concat(under(o.notes[0]))), V(0.3, [r].concat(under(o.notes[1])))] : [l, r], { eq: true, tall: up ? 'v' : 'h', tgap: up ? 0.6 : 0.4, most: 2.2, wider: o.wider });
     if (!up && !o.notes && !o.v) Object.assign(row, { higher: 1.9, air: Math.min(0.78, 0.8 * (B.x1 - 0.25) / (B.y1 - B.y0)) });
-    return o.v ? V(0.5, [row, W('v', T(o.v), { s: 1.0, weight: 700, color: C.key, hide: true, phone: { s: 0.7 } })], { tgap: 0.4, most: 2.2 }) : row;
+    return o.v ? V(0.24, [row, W('v', T(o.v), { s: 1.0, weight: 700, color: C.key, hide: true, phone: { s: 0.7 } })], { tgap: 0.4, most: 2.2, higher: up ? 0 : 1.7 }) : row;
   }
-  /* The slide that says what the two are: they belong together, or not. That is found out on the last mark of its line.
+  /* The slide that says what the two are: they belong together, or not. That is found out on the last mark of its line, and
+     on it the name for it comes under them, in the middle of the wall: "Like terms" or "Unlike terms". (Its place is free from
+     the start: nothing moves when it comes.)
      o: more for two(), or what gives it; why(S): what the line names before that, as the reason. */
   function verdict(n, say, a, b, like, o, why) {
     slide(n, say, async function (S) {
-      var more = Object.assign({ m: COUNT }, typeof o === 'function' ? o() : o);
+      var more = Object.assign({ m: COUNT, v: like ? 'wLike' : 'wUnlike' }, typeof o === 'function' ? o() : o);
       S.scene(two(a, b, more));
       if (why) await why(S);
       await S.at(T(say).split('|').length - 1);
@@ -431,11 +433,11 @@
     await S.wait(0.6);
     await S.calm(low);
   });
-  verdict(56, 's56Same', '3xy', '5xy', true, { v: 'wLike', m: [] }, async function (S) { await S.at(1); await S.wait(0.5); S.light(BOTH, [PALE, ['vars', 't']]); });      // (first the letters change places)
+  verdict(56, 's56Same', '3xy', '5xy', true, { m: [] }, async function (S) { await S.at(1); await S.wait(0.5); S.light(BOTH, [PALE, ['vars', 't']]); });      // (first the letters change places)
   slide(57, 's57Neither', async function (S) {
     await meet(S, 1, two('5', '\u22128'));
   });
-  verdict(58, 's58Constant', '5', '\u22128', true, { v: 'wLike', m: [] }, async function (S) { await S.at(1); S.hop(BOTH, 0.16); });
+  verdict(58, 's58Constant', '5', '\u22128', true, { m: [] }, async function (S) { await S.at(1); S.hop(BOTH, 0.16); });
 
   var RULES = ['s59Ignore', 's59Vars', 's59Powers', 's59Order'];
   slide(59, 's59Recap', async function (S) {
@@ -669,9 +671,9 @@
      box: the width of the box for the sum, gap: round the signs. A sum that keeps more than one term is written in two rows,
      what it comes to under it: so nothing has to shrink when that is added. (On a tablet and on a phone held upright every sum is.) */
   var ADD = [
-    { n: 93, of: ['7x', '3x'], more: [], sum: ['4', '10', '21'], right: '10', no: 'fbAdd93', size: { min: 2.3, h: 1.5, fs: 0.98 }, phone: { min: 2.2, h: 1.5, fs: 1.3 }, box: 2.5, gap: 0.3 },
-    { n: 94, of: ['3x', '5x'], more: ['2'], sum: ['8', '10', '15'], right: '8', no: 'fbAdd94', size: { min: 1.75, h: 1.4, fs: 0.9 }, phone: { min: 1.5, h: 1.4, fs: 0.95 }, box: 2.0, gap: 0.2 },
-    { n: 95, of: ['2x', '3x'], more: ['y', '1'], sum: ['5', '6', '7'], right: '5', no: 'fbAdd95', size: { min: 1.45, h: 1.3, fs: 0.82 }, phone: { min: 1.9, h: 1.3, fs: 1.12 }, box: 1.75, gap: 0.12 }
+    { n: 93, of: ['7x', '3x'], more: [], sum: ['4', '10', '21'], right: '10', no: 'fbAdd93', size: { min: 2.3, h: 1.5, fs: 0.98 }, phone: { min: 2.2, h: 1.5, fs: 1.3 }, box: 3.0, gap: 0.3 },
+    { n: 94, of: ['3x', '5x'], more: ['2'], sum: ['8', '10', '15'], right: '8', no: 'fbAdd94', size: { min: 1.75, h: 1.4, fs: 0.9 }, phone: { min: 1.5, h: 1.4, fs: 0.95 }, box: 2.6, gap: 0.2 },
+    { n: 95, of: ['2x', '3x'], more: ['y', '1'], sum: ['5', '6', '7'], right: '5', no: 'fbAdd95', size: { min: 1.45, h: 1.3, fs: 0.82 }, phone: { min: 1.9, h: 1.3, fs: 1.12 }, box: 2.1, gap: 0.12 }
   ];
   ADD.forEach(function (q) {
     var left = 1 + q.more.length, sz = Object.assign({ size: 'piece', phone: q.phone }, q.size);
@@ -693,7 +695,7 @@
     function pic(step, S) {
       var a = [row(step)], small = S.tall ? 0.45 : 0.56, hint = T('wSelect'), last = step === 3;
       var number = H(0.26, [W('t1', T('wNumber'), { s: small }), last ? W('n1', String(left), { s: small * 1.15, weight: 700, color: C.key }) : P('s1', { hint: hint, min: 3.2, phone: { min: 2.3 } })]);
-      var type = H(0.26, [W('t2', T('wType'), { s: small }), P('s2', { hint: hint, min: 4.2, fs: 0.62, phone: { min: 3.25, fs: 0.62 } })]);
+      var type = H(0.26, [W('t2', T('wType'), { s: small }), P('s2', { hint: hint, min: q.more.length ? 4.2 : 4.5, fs: 0.62, phone: { min: 3.25, fs: 0.62 } })]);
       if (step === 2) a.push(number);
       if (last) a = a.concat(S.tall || room().square ? [number, type] : H(0.6, [number, type]));      // (beside each other, so that the sum stays as large as it is)
       return a.length > 1 ? V(0.5, a) : a[0];

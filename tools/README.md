@@ -72,6 +72,7 @@ The colours are in the scripts, and nothing has to be run after a change:
 |---|---|
 | The blocks: the gate's cream stone with its golden edge | `SKIN` in `js/learn/stone.js` |
 | The boxes that wait for an answer, and the boxes to drag into | `LOOKS` in `js/learn/pieces.js` |
+| The small arrow on an answer that can still be changed | its colour: `COLOR.change`, its size and place: `L.choiceAt`, both in `js/learn/pieces.js`; when it is under the answer: `S.offer` in `js/learn/stage.js` |
 | Expressions, words, highlights, right and wrong | `COLOR` and `MARKS` in `js/learn/pieces.js` |
 | The wall, its golden edge and the frieze | `WALL` and `meander()` in `js/learn/board.js`; how clearly the bricks are seen: `BRICKS` there, 0 to 1 |
 | The scroll | `SHEET` and `ROLL` in `js/learn/board.js`; its words: `#say` in `css/lesson.css` |
@@ -108,7 +109,9 @@ Lines that are not in the folder keep the voice they have, so the voice can be r
 - Expressions are set in the fonts of the Distance Formula game, and words in the game's own. Key words are red on the scroll and yellow on the wall.
 - Things come one after the other, each on the word that names it, as asked for on 30 December 2026. What the voice speaks of stands in full light, down to a single letter, and everything else falls back. When the line is over, everything is in full light again and looks as on the storyboard's page.
 - On slide 47 the player chooses the powers from lists, and on slide 76 drags them into place, as agreed in the team meeting. The storyboard shows them filled in.
+- When the voice says what two terms are, "Like terms" or "Unlike terms" comes under them on that word, in the middle of the wall, as asked for in the review of 30 December 2026. These are slides 28, 31, 35, 39, 42, 45, 49, 53, 56 and 58. Before, only 56 and 58 had it.
 - A right answer comes as a stone block into its box.
+- A box with a list has its button in the middle. The answer that is chosen fills the box and stands in its middle, as asked for in the same review. As long as it can be changed there is a small arrow on it: at its right end, or under it where the box is narrow, so that the answer stays large.
 - On slides 94 and 95 the result stands in a second row under the sum, so that both can be large. On a tablet and on a phone held upright it is the same on slide 93.
 - The buttons for back, pause and next are below on the right. Sound and the list of slides are beside the scroll, and on a screen that is higher than wide below on the left.
 - Slides 64 to 70 are hidden in the storyboard and are left out.

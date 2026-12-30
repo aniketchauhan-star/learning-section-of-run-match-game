@@ -190,6 +190,7 @@
   R.fill = function (o) {
     this.task = { kind: 'fill', o: o };
     var me = this, keys = Object.keys(o.boxes), got = {}, ok = {}, bad = {}, hits = {}, marked = null;
+    stage.offer(o.boxes);
     this.ask();
     function text(e) { return e.charAt(0) === '"' ? e.slice(1) : '{' + e + '}'; }
     function name(k) { return L.plain(o.boxes[k].name); }

@@ -16,9 +16,10 @@
      On the blocks everything is dark, on the wall it is light. A colour says something, and always the same: gold a number,
      teal a letter and what is the same or right, coral what is different or not right yet (slide 9).
      ink: an expression; pale: a number that does not count, just now; letter: a letter that does; words, line: words and
-     lines on the wall; key: a name that is to be remembered; light: what glows; teal: a tick before a rule. */
+     lines on the wall; key: a name that is to be remembered; light: what glows; teal: a tick before a rule; change: the arrow
+     on an answer that can still be changed. */
   var COLOR = L.COLOR = {
-    ink: '#34190b', pale: '#bda681', letter: '#0a7a6b', words: '#fff5de', line: '#ffe0a0', key: '#ffd66b', light: '#ffdc8c',
+    ink: '#34190b', pale: '#bda681', change: '#8a5a26', letter: '#0a7a6b', words: '#fff5de', line: '#ffe0a0', key: '#ffd66b', light: '#ffdc8c',
     teal: '#a4f7e3', right: '#10a486', wrong: '#e23c26',
     pairs: ['#0fa796', '#f09a12', '#7c5ce6', '#ea4f7c']
   };
@@ -87,12 +88,13 @@
      o: { e: expression, w, h, fs: type size in board units, seed: which piece of stone it is (its key, if nothing
           is said), skin: 'plate' for one that only shows something (js/learn/stone.js), answer: it stands in a box }
      Values of its own: gate (1: it lies in the light of the gate, 0: in that of the lesson); out: the coloured frame
-     round it, shine: how much light that has. */
+     round it, shine: how much light that has; choice: the small arrow of an answer that can still be changed, low: where that
+     is (0: at the right end, 1: under the expression). */
   function Tile(key, o) {
     Item.call(this, key);
     this.kind = 'tile';
     var h = o.h || 1.4;
-    this.v = { x: 0, y: 0, z: 0, w: o.w || 2, h: h, fs: o.fs || h * 0.6, s: 1, sx: 0, rz: 0, ink: 1, pop: 1, dim: 0, lit: 0, out: 0, shine: 1, sel: 0, gate: o.gate ? 1 : 0 };
+    this.v = { x: 0, y: 0, z: 0, w: o.w || 2, h: h, fs: o.fs || h * 0.6, s: 1, sx: 0, rz: 0, ink: 1, pop: 1, dim: 0, lit: 0, out: 0, shine: 1, sel: 0, gate: o.gate ? 1 : 0, choice: 0, low: 0 };
     this.in = new THREE.Group(); this.g.add(this.in);
     this.stone = new L.Stone(this.in, o.seed || key, o.skin);
     this.shade = nine(PIC.glow(), '#0d0501', 0); this.g.add(this.shade);          // the shadow it throws on the wall
@@ -287,6 +289,11 @@
     this.stone.paint(1 - 0.45 * v.dim, v.lit, seen);
     this.glow.material.opacity = 0.9 * g; this.glow.visible = g > 0.01;
 
+    if (this.arrow) {
+      var there = U.clamp(v.choice, 0, 1), a = L.choiceAt(w, h, v.low > 0.5);
+      this.arrow.material.opacity = there * v.ink * seen; this.arrow.visible = this.arrow.material.opacity > 0.004;
+      this.arrow.position.set(a.x, a.y, FACE_Z + 0.016); this.arrow.scale.setScalar(a.s * (0.7 + 0.3 * there) * (1 + 0.25 * v.lit));
+    }
     if (!this.badge) return;
     // the tick is uncovered from the left, the way it is written
     var on = v.ok || 0, r = U.clamp(h * 0.42, 0.34, 0.52), q = Math.max(0.001, v.tick || 0), uv = this.check.geometry.attributes.uv;
@@ -324,6 +331,23 @@
     }
     this.to({ ok: 0, tick: 0 }, { dur: 0 }).to({ ok: 1 }, { dur: D.NORMAL, delay: delay || 0, ease: EZ.POP });
     return this.to({ tick: 1 }, { dur: D.NORMAL, delay: (delay || 0) + D.FAST, ease: EZ.OUT });
+  };
+  /* An answer from a list: it can still be changed (on), or not any more. As long as it can, there is a small arrow on it.
+     What is written on it stands in the middle all the same (js/learn/stage.js: inside, offer). */
+  P.choice = function (on, delay) {
+    if (!this.arrow) {
+      if (!on) return this;
+      this.arrow = flat(PIC.icon('arrow'), COLOR.change, 4); this.in.add(this.arrow);
+    }
+    return this.to({ choice: on ? 1 : 0 }, { dur: on ? D.NORMAL : D.FAST, delay: delay || 0, ease: on ? EZ.OUT : EZ.IN });
+  };
+  /* Where that arrow is on a block of w x h, at the right end or (low) under the expression: x, y: its middle, from the
+     block's, s: the size of its picture (0.71 of its width and 0.43 of its height are seen), room: how far the expression may
+     reach to each side, foot: how far down. */
+  L.choiceAt = function (w, h, low) {
+    var wide = low ? Math.min(0.36, h * 0.2, w * 0.24) : Math.min(0.36, h * 0.24, w * 0.16), s = wide / 0.71, end = low ? Math.min(0.24, h * 0.13) : Math.min(0.34, h * 0.2, w * 0.1);
+    if (low) return { x: 0, y: -h / 2 + end + 0.215 * s, s: s, room: w / 2 - Math.max(0.15, w * 0.07), foot: h / 2 - end - 0.43 * s - h * 0.06 };
+    return { x: w / 2 - end - wide / 2, y: 0.035, s: s, room: w / 2 - end - wide - Math.min(0.24, h * 0.14, w * 0.09), foot: h / 2 };
   };
   P.dispose = function () {
     this.toks.concat(this.old).forEach(function (t) { t.still(); });
@@ -372,17 +396,24 @@
 
   /* ---------------- a box that waits for an answer ----------------
      A place in the wall where a block is missing.
-     o.look: pick   a list opens from it: it has a golden button with an arrow; the answer comes as a block beside that
+     o.look: pick   a list opens from it: it has a golden button with an arrow, in its middle (o.hint: with a word before
+                    it); the answer comes as a block that fills the box, with a small arrow of its own (Tile.choice)
              drop   a block is dragged into it: a dashed line round it, and a plus
-     Values of its own: arrow: 1 its button is there, 0 it is gone (the answer is right, and its block fills the box). */
+     Values of its own: arrow: 1 its button is there (under its answer, if it has one), 0 it is gone (the answer is right). */
   var LOOKS = {
     pick: { box: { high: '#160a03', low: '#331b0b', line: '#f0cf86', wide: 0.052 }, icon: 'arrow' },
     drop: { box: { high: '#1a0c04', low: '#341c0c' }, dash: '#ffd98c', icon: 'plus' }
   };
   /* How deep a block lies in a box, and how much room there is round it. */
   L.SET = -0.1; L.RIM = 0.1;
-  /* The button of a box: x: its middle, from the box's middle, s: its size, room: how far the answer reaches to the right. */
-  L.arrowAt = function (w, h) { var s = Math.min(h - 0.24, 0.92, Math.max(0.46, w * 0.3)), x = w / 2 - 0.12 - s / 2; return { x: x, s: s, room: x - s / 2 - 0.06 }; };
+  /* The button of an empty box: x: its middle, from the box's, s: its size. With a hint (word: how wide that is, in ems) both
+     together stand in the middle: q: the size of the word, at: its middle. */
+  L.arrowAt = function (w, h, word) {
+    var s = Math.min(h - 0.24, 0.92, Math.max(0.46, w * (word ? 0.24 : 0.3))), gap = 0.22, q, all;
+    if (!word) return { x: 0, s: s };
+    q = Math.min(0.5, h * 0.42, (w - 0.5 - gap - s) / word); all = q * word + gap + s;
+    return { x: (all - s) / 2, s: s, q: q, at: (q * word - all) / 2 };
+  };
   function Slot(key, o) {
     Item.call(this, key);
     this.kind = 'slot';
@@ -410,11 +441,11 @@
     this.g.position.set(v.x + v.sx, v.y, v.z); this.g.visible = o > 0.004;
     this.box.u.uO.value = o; this.box.u.uLit.value = v.lit;
     if (plus) this.dash.material.opacity = o * (full ? 0.35 : 1);
-    var a = plus ? { x: 0, s: Math.min(0.5, h * 0.42) } : L.arrowAt(w, h), k = plus ? 1 : 0.5 + 0.5 * v.arrow;
+    var t = this.word && L.textTex(this.o.hint, 600), a = plus ? { x: 0, s: Math.min(0.5, h * 0.42) } : L.arrowAt(w, h, t && t.ink), k = plus ? 1 : 0.5 + 0.5 * v.arrow;
     if (this.knob) { this.knob.material.opacity = U.clamp(o * v.arrow * 1.3, 0, 1); this.knob.visible = this.knob.material.opacity > 0.004; this.knob.scale.setScalar(a.s * k * (1 + 0.05 * v.lit)); this.knob.position.x = a.x; }
     this.ic.material.opacity = plus ? (full ? 0 : 0.9 * o) : U.clamp(o * v.arrow * 1.3, 0, 1); this.ic.visible = this.ic.material.opacity > 0.004;
     this.ic.scale.setScalar(a.s * k * (plus ? 1 : 0.56)); this.ic.position.x = a.x; this.ic.position.y = plus ? 0 : 0.045 * a.s;
-    if (this.word) { var t = L.textTex(this.o.hint, 600), q = Math.min(0.5, h * 0.42, (a.room + w / 2 - 0.3) / t.ink); this.word.scale.set(t.w * q, t.h * q, 1); this.word.position.x = (a.room - w / 2 + 0.06) / 2; this.word.material.opacity = full ? 0 : 0.85 * o; }
+    if (t) { this.word.scale.set(t.w * a.q, t.h * a.q, 1); this.word.position.x = a.at; this.word.material.opacity = full ? 0 : 0.85 * o; }
   };
   S.tick = function (dt) {
     // an empty box that is waiting for an answer breathes softly

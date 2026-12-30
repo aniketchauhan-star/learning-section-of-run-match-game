@@ -130,6 +130,8 @@
     return x;
   };
   L.exprWidth = function (expr) { return L.setRow(L.parse(expr)); };
+  /* How far down it reaches from the middle of the row: a y further than a 5. */
+  L.foot = function (expr) { return Math.max.apply(null, L.parse(expr).map(function (a) { var g = L.glyph(a); return g.foot === undefined ? BASE : -g.foot; })); };
 
   /* ---------------- painting ---------------- */
   var EM = 190, glyphs = {};
