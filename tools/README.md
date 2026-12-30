@@ -25,7 +25,7 @@ Set `gameUrl` at the top of `js/core.js` to the address of the game. The button 
 | `js/learn/transition.js` | From the gate to the lesson's wall, and back |
 | `js/learn/slides.js` | Slides 6 to 99: the pictures, and what lights up on which word |
 | `js/learn/lesson.js` | Going from slide to slide, the questions, right and wrong answers |
-| `js/learn/board.js`, `overlay.js` | The place of the lesson: a calm wall of dark stone with a narrow golden edge and the frieze above, the stone face and its scroll, and how all this fits every screen |
+| `js/learn/board.js`, `overlay.js` | The place of the lesson: a calm wall of dark, faded bricks with a narrow golden edge and the frieze above, the stone face and its scroll, and how all this fits every screen |
 | `js/learn/stone.js`, `tokens.js`, `pieces.js` | The stone of the blocks and boxes, expressions, and the blocks, boxes and words themselves |
 | `js/learn/stage.js` | How a picture is laid out on the wall: how large it is made, and how its blocks and expressions fill the room |
 | `assets/images/board/` | The stone face, and the grain of the stone, cut from the storyboard's own pictures |
@@ -60,7 +60,7 @@ The colours are in the scripts, and nothing has to be run after a change:
 | The blocks: the gate's cream stone with its golden edge | `SKIN` in `js/learn/stone.js` |
 | The boxes that wait for an answer, and the boxes to drag into | `LOOKS` in `js/learn/pieces.js` |
 | Expressions, words, highlights, right and wrong | `COLOR` and `MARKS` in `js/learn/pieces.js` |
-| The wall, its golden edge and the frieze | `WALL` and `meander()` in `js/learn/board.js` |
+| The wall, its golden edge and the frieze | `WALL` and `meander()` in `js/learn/board.js`; how clearly the bricks are seen: `BRICKS` there, 0 to 1 |
 | The scroll | `SHEET` and `ROLL` in `js/learn/board.js`; its words: `#say` in `css/lesson.css` |
 | Where the face, the scroll, the edge and the buttons are, and how much room is left for the lesson | `sizes()` in `js/learn/board.js` |
 | Buttons and answer lists | `css/lesson.css` |
@@ -90,7 +90,7 @@ Lines that are not in the folder keep the voice they have, so the voice can be r
 - The gate is the game's own first gate, with its 3 × 3 blocks. The storyboard shows 4 × 4.
 - "But first, we need to learn about these expressions!" was added between slides 5 and 6.
 - The place and the look are the game's, as asked for in the review of 28 December 2026: a wall of the temple instead of the green board, the gate's cream stones instead of flat cards, and a scroll behind every line. The storyboard's face stays. While something is written it sits small at the left end of the scroll, and otherwise it hangs in the middle.
-- How it all looks together follows the design picture of 29 December 2026: a dark wall, a scroll in the middle that is only as wide as its sentence, and stones with round corners. The bricks, the wide pillars at both sides, the step and the plants of that picture were taken out again on the same day, because they took room and attention from the expressions. Now the stones fill the wall, and nothing else is on it.
+- How it all looks together follows the design picture of 29 December 2026: a dark wall, a scroll in the middle that is only as wide as its sentence, and stones with round corners. The wide pillars at both sides, the step and the plants of that picture were taken out again on the same day, because they took room and attention from the expressions. Now the stones fill the wall. Its bricks are faded, so that they do not compete with the expressions.
 - What is taught, and in which order, is the storyboard's. Places and sizes are not.
 - Expressions are set in the fonts of the Distance Formula game, and words in the game's own. Key words are red on the scroll and yellow on the wall.
 - While a word is spoken, what it is about lights up. When the line is over, everything looks as on the storyboard's page.

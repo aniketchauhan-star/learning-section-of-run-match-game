@@ -1,6 +1,6 @@
 /* Rune Match learning section: the place where the lesson is told.
-   A calm wall of dark stone, lit where the lesson stands. Nothing is on it but the lesson, so that the expressions are
-   what is seen: no joints, no pillars, no plants. The temple is at its edge only: the game's red and golden frieze above,
+   A calm wall of dark stone, lit where the lesson stands. Its bricks are faded, so that the expressions are what is seen
+   (BRICKS), and there are no pillars and no plants. The rest of the temple is at its edge: the game's red and golden frieze above,
    and all round a narrow border of the gate's golden stone, with the thin golden line and the stepped corners that the
    gate's own panel has. In front of the wall are the storyboard's stone face, which speaks the lesson, and the scroll with
    what it says.
@@ -121,11 +121,26 @@
   /* ---------------- the wall ----------------
      Worked out point by point. vP: the point, from the middle of the screen. uHalf: half of the screen; uRoom: where the
      middle of the lesson is, the foot of the frieze, how far the golden line is from the edges, and the step of its corners. */
+  var BRICKS = 0.48;                                              // how clearly its bricks are seen: 0 not at all, 1 like new ones; behind the lesson a little less than at the edges
   var VS = 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }';
   var WALL = [
     'varying vec2 vP; uniform sampler2D grain; uniform vec2 uHalf; uniform vec4 uRoom; uniform float uLine;',
     // (the grain of the blocks' own stone)
     'float stone( vec2 p ) { return dot( texture2D( grain, p * vec2( 1.0, 4.0 ) ).rgb, vec3( 0.4, 0.5, 0.1 ) ) / 0.57 - 1.0; }',
+    // the bricks: how light the wall is at a point, 1 on average. p: from the middle, and down from the golden line above; all: how
+    // far it is to the one below (whole rows of about 1.0 stand between them). They are about 2.4 wide, no two of them quite alike;
+    // each catches a little light from above and from the left
+    'float rnd( float a, float b ) { return fract( sin( a * 127.1 + b * 311.7 ) * 43758.5453 ); }',
+    'float joint( float i, float row ) { return i + ( rnd( i, row ) - 0.5 ) * 0.42; }',
+    'float bricks( vec2 p, float all, float px ) {',
+    '  const float W = 2.4; float H = all / floor( all + 0.5 ), row = floor( p.y / H ), v = p.y - row * H;',
+    '  float n = p.x / W + 40.0 + 0.5 * mod( row, 2.0 ) + 0.16 * rnd( row, 3.0 ), i = floor( n ), a = joint( i, row ), b = joint( i + 1.0, row );',
+    '  if ( n < a ) { i -= 1.0; b = a; a = joint( i, row ); } else if ( n > b ) { i += 1.0; a = b; b = joint( i + 1.0, row ); }',
+    '  float l = ( n - a ) * W, r = ( b - n ) * W, low = H - v, d = min( min( l, r ), min( v, low ) ) - 0.034;',
+    '  float c = 1.0 + 0.24 * ( rnd( i, row + 7.0 ) - 0.5 );',
+    '  c *= 1.0 + 0.22 * exp( - max( min( v, l * 1.4 ) - 0.034, 0.0 ) / 0.035 ) - 0.20 * exp( - max( min( low, r ) - 0.034, 0.0 ) / 0.05 );',
+    '  return mix( 0.36, c, smoothstep( - 0.016 - px, 0.016 + px, d ) );',
+    '}',
     // how far a point is outside of a rectangle, and of one whose corners go in by a step n
     'float slab( vec2 p, vec2 h ) { vec2 q = abs( p ) - h; return length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ); }',
     'float tablet( vec2 p, vec2 h, float n ) { return min( slab( p, h - vec2( 0.0, n ) ), slab( p, h - vec2( n, 0.0 ) ) ); }',
@@ -134,6 +149,7 @@
     '  float g = stone( vP * 0.20 + 0.37 ), px = fwidth( vP.x ) + 1e-4, high = smoothstep( - uHalf.y, uHalf.y, vP.y );',
     '  float q = length( ( vP - vec2( 0.0, uRoom.x + 0.3 ) ) / uHalf / vec2( 1.0, 1.15 ) );',
     '  vec3 c = vec3( 0.375, 0.232, 0.130 ) * ( 1.0 + 0.06 * g + 0.09 * stone( vP.yx * 0.047 + 0.11 ) ) * mix( 1.12, 0.52, smoothstep( 0.05, 1.32, q ) );',
+    '  c *= mix( 1.0, bricks( vec2( vP.x, uRoom.y - uRoom.z - vP.y ), uRoom.y + uHalf.y - 2.0 * uRoom.z, px ), ' + BRICKS.toFixed(2) + ' * mix( 0.72, 1.0, smoothstep( 0.3, 1.1, q ) ) );',
     '  c *= 1.0 - 0.42 * exp( min( 0.0, vP.y - uRoom.y ) / 0.30 );',
     // the border, and the shade it throws on the wall
     '  vec2 h = vec2( uHalf.x, ( uRoom.y + uHalf.y ) * 0.5 ) - uRoom.z, p = vP - vec2( 0.0, ( uRoom.y - uHalf.y ) * 0.5 );',
