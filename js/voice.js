@@ -8,7 +8,8 @@
                              from now it is over, 0 when nothing can be heard (no clip, sound off).
    The lesson (js/learn/lesson.js), one line at a time:
      say(key)       the promise resolves when the line is over (never, if another cuts it off)
-     at(n)          resolves at the n-th mark | of the line being said: what the voice names there lights up
+     at(n, early)   resolves at the n-th mark | of the line being said: what the voice names there lights up, or comes.
+                    early: so many seconds before the word
      over()         resolves when the line is over (at once if there is none)
    Both:
      stop(), pause(on), mute(on), level(), soon([keys]), start()
@@ -121,11 +122,11 @@
     var all = l.words.join(' ').length, before = l.words.slice(0, i).join(' ').length;
     return l.dur * 0.94 * before / Math.max(1, all);
   }
-  V.at = function (n) {
+  V.at = function (n, early) {
     var l = line, parts = l ? I18n.spoken(l.key).split('|') : [];
     if (!l) return Promise.resolve();
     if (parts.length <= n) { if (RM.CONFIG.debug) console.error('"' + l.key + '" has no mark ' + n); return Promise.resolve(); }
-    var t = Math.max(0, starts(l, words(parts.slice(0, n).join(' ')).length) - 0.06);
+    var t = Math.max(0, starts(l, words(parts.slice(0, n).join(' ')).length) - (early === undefined ? 0.06 : early));
     return new Promise(function (res) { waiting.push({ l: l, t: t, res: res }); });
   };
   V.over = function () { var l = line; return l ? new Promise(function (res) { waiting.push({ l: l, t: l.dur, res: res }); }) : Promise.resolve(); };

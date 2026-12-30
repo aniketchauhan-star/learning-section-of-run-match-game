@@ -5,7 +5,8 @@
    What they are made of (stone, niches, frames): js/learn/stone.js.
    Everything is an Item: named values (x, y, w, opacity ...) that glide to where they are sent
    (js/motion.js). A new target takes over from wherever the value is, so a slide can be left half way
-   through, forwards or backwards, and nothing jumps. Lengths are in board units. */
+   through, forwards or backwards, and nothing jumps. Lengths are in board units.
+   While the voice speaks of one thing the others fall back (fade): whole things, or some pieces of an expression. */
 (function () {
   'use strict';
   var RM = window.RM, U = RM.util, L = RM.learn, M = RM.motion, D = M.DURATION, EZ = M.EASE;
@@ -25,7 +26,8 @@
   L.MARKS = MARKS;
 
   /* ---------------- values that glide ---------------- */
-  function Item(key) { this.key = key; this.v = {}; this.g = new THREE.Group(); this.dirty = true; }
+  var BACK = 0.74, FADE = 0.3;             // how much of a thing is gone when it has fallen back, and how many seconds that takes
+  function Item(key) { this.key = key; this.v = {}; this.g = new THREE.Group(); this.dirty = true; this.far = this.farTo = 0; }
   L.Item = Item;
   var I = Item.prototype;
   /* Send values somewhere. o: dur, delay, ease (js/motion.js: to). */
@@ -33,7 +35,13 @@
   I.set = function (vals) { return M.to(this, vals, { dur: 0 }); };
   /* Forget whatever is under way or waiting. */
   I.still = function () { return M.stop(this); };
+  /* Fall back (1), or stand in full light again (0). now: at once. (It is not one of the values above: whatever stops or
+     moves a thing leaves this alone, so that nothing is ever left half faded.) */
+  I.fade = function (to, now) { this.farTo = to; if (now || M.calm()) this.far = to; this.dirty = true; return this; };
+  /* How much of it is seen: 1 in full light. */
+  I.seen = function () { var f = this.far; return 1 - BACK * f * f * (3 - 2 * f); };
   I.step = function (dt) {
+    if (this.far !== this.farTo) { this.far = this.farTo > this.far ? Math.min(this.farTo, this.far + dt / FADE) : Math.max(this.farTo, this.far - dt / FADE); this.dirty = true; }
     if (this.dirty) { this.dirty = false; this.draw(); }
     if (this.tick) this.tick(dt);
   };
@@ -53,7 +61,7 @@
   /* ---------------- a token on a block ---------------- */
   function Tok(a, tile) {
     Item.call(this, null);
-    this.a = a;
+    this.a = a; this.on = tile;
     var gl = this.gl = L.glyph(a);
     this.m = flat(gl.tex, tile.ink, 4);
     this.g.add(this.m);
@@ -66,8 +74,10 @@
     this.want = c; this.col0.copy(this.col); this.col1.set(c); this.v.c = 0; this.to({ c: 1 }, { dur: dur === undefined ? D.NORMAL : dur, ease: EZ.EVEN });
   };
   Tok.prototype.draw = function () {
-    var v = this.v, gl = this.gl;
-    this.m.position.set(v.x + gl.dx * 1, v.y + gl.dy, 0);
+    var v = this.v, gl = this.gl, y = v.y;
+    // on its way it swings out of the row, but not over the edge of its block: there the arc becomes flatter
+    if (y && gl.top) { var b = this.on.v, half = b.h / b.fs / 2 - 0.05, room = Math.max(0.06, y > 0 ? half - gl.top : half + gl.foot); y = room * Math.tanh(y / room); }
+    this.m.position.set(v.x + gl.dx * 1, y + gl.dy, 0);
     this.m.scale.set(gl.w * v.s, gl.h * v.s, 1);
     this.col.copy(this.col0).lerp(this.col1, U.clamp(v.c, 0, 1));
     this.shown = v.o;
@@ -99,9 +109,11 @@
   var P = Tile.prototype;
 
   /* Change the expression. What stays glides to its new place; a piece that is needed twice comes out of
-     the one that is there; anything else springs up or fades away. */
+     the one that is there; anything else springs up or fades away.
+     o.hold: what of it has its place, but is not seen before bring() (see L.pick). */
   P.write = function (expr, o) {
     o = o || {};
+    if (expr !== this.expr || !o.hold) this.bring('all', true);
     if (expr === this.expr) return this;
     var was = this.toks, now = L.parse(expr), used = [], self = this, dur = o.quick ? 0 : o.dur || D.REVEAL;
     this.expr = expr;
@@ -117,8 +129,14 @@
         for (var j = 0; j < was.length; j++) if (used.indexOf(j) < 0 && fit(a, was[j].a)) { from[i] = was[j]; used.push(j); return; }
       });
     });
+    var hold = o.hold ? L.pick(now, o.hold) : [];
     this.toks = now.map(function (a, i) {
       var t = from[i], src = null;
+      if (!t && hold.indexOf(i) >= 0) {
+        t = new Tok(a, self); self.text.add(t.g); t.held = true; t.v.o = 0;
+        t.src = was.filter(function (w) { return same(a, w.a); })[0] || null;
+        return t;
+      }
       if (!t) {
         t = new Tok(a, self); self.text.add(t.g);
         if (!o.quick) {
@@ -139,6 +157,38 @@
     });
     was.forEach(function (w, j) { if (used.indexOf(j) < 0) { w.to({ o: 0, s: 0.8 }, { dur: o.quick ? 0 : D.FAST, ease: EZ.IN }); w.dead = o.quick ? 0 : D.NORMAL; self.old.push(w); } });
     this.unmark(null, o.quick);
+    if (this.aim) this.look(this.aim);
+    return this;
+  };
+  /* Now the pieces come that were held back: each out of the same piece that is there already, in an arc, or it springs up.
+     quick: they simply are there. */
+  P.bring = function (sel, quick) {
+    var toks = this.toks;
+    if (!toks.some(function (t) { return t.held; })) return this;
+    L.pick(toks.map(function (t) { return t.a; }), sel).forEach(function (i) {
+      var t = toks[i], src = t.src; if (!t.held) return;
+      t.held = false; t.src = null;
+      if (quick) { t.set({ x: t.a.x, y: 0, s: 1, o: 1 }); return; }
+      if (!src || toks.indexOf(src) < 0) { t.set({ s: 0.4 }); t.to({ o: 1 }, { dur: D.FAST, ease: EZ.OUT }); t.to({ s: 1 }, { dur: D.SLOW, ease: EZ.POP }); return; }
+      t.set({ x: src.v.x, y: src.v.y, o: 1 }); t.to({ x: t.a.x }, { dur: D.SLOW });
+      t.to({ y: 0.42 }, { dur: D.SLOW / 2, ease: EZ.OUT }); t.to({ y: 0 }, { dur: D.SLOW / 2, delay: D.SLOW / 2, ease: EZ.IN });
+    });
+    return this;
+  };
+  /* Only this part of the expression stays in full light (see L.pick; nothing: all of it). What is pale already does not
+     fall back any further. */
+  P.look = function (sel) {
+    var ids = sel ? L.pick(this.toks.map(function (t) { return t.a; }), sel) : null, pale = {};
+    if (ids && !ids.length) ids = null;                                // (there is no such part: then all of it)
+    this.aim = sel || null;
+    this.marks.forEach(function (m) { if (m.dead === undefined && m.style === 'pale') m.ids.forEach(function (i) { pale[i] = 1; }); });
+    this.toks.forEach(function (t, i) { t.fade(ids && ids.indexOf(i) < 0 && !pale[i] ? 1 : 0); });
+    return this;
+  };
+  /* These pieces beat once: just now they are named. */
+  P.beat = function (sel) {
+    var toks = this.toks;
+    L.pick(toks.map(function (t) { return t.a; }), sel || 'all').forEach(function (i) { if (!toks[i].held) toks[i].to({ s: 1.18 }, { dur: D.FAST, ease: EZ.OUT }).to({ s: 1 }, { dur: D.SLOW, delay: D.FAST, ease: EZ.INOUT }); });
     return this;
   };
   /* The room its expression takes, in board units, at type size fs. */
@@ -191,6 +241,7 @@
     var self = this, want = list.map(function (m) { return m[0] + '|' + m[1]; });
     this.marks.slice().forEach(function (m) { if (m.dead === undefined && want.indexOf(m.id) < 0) self.unmark(m.id, quick); });
     list.forEach(function (m) { self.mark(m[0], m[1], { calm: !lively }); });
+    if (this.aim) this.look(this.aim);
     return this;
   };
   /* A coloured frame round the block (null takes it away). */
@@ -214,12 +265,14 @@
       this._w = w; this._h = h;
       sizeNine(this.glow.geometry, w + 1.0, h + 1.0, 0.85, 0.42);
     }
+    var seen = this.seen();
     this.stone.size(w, h, U.clamp(v.gate, 0, 1));
-    this.frame.size(w, h, this.stone.r); this.frame.paint(U.clamp(v.out, 0, 1), v.shine);
+    this.frame.size(w, h, this.stone.r); this.frame.paint(U.clamp(v.out, 0, 1) * seen, v.shine);
     this.g.position.set(v.x + v.sx, v.y, v.z);
     this.in.scale.set(v.s, v.s, 1); this.in.rotation.z = v.rz;
     // (its shadow stays on the wall, falls further down the higher the block is, and gets softer; in a box and at the gate it has none)
     var off = Math.max(0, v.z), dark = this.answer || this.home ? 0 : 0.8 * U.clamp(1 + v.z / 0.25, 0, 1) * U.clamp(1.5 - off, 0, 1) * (1 - 0.35 * Math.min(1, off)) * U.clamp(1 - 1.6 * v.gate, 0, 1), soft = 1.05 + 0.5 * off, size = w + ',' + h + ',' + soft.toFixed(2);
+    dark *= seen * seen;
     this.shade.visible = dark > 0.01;
     if (this.shade.visible) {
       if (this._shade !== size) { this._shade = size; sizeNine(this.shade.geometry, w * v.s + soft * 0.92, h * v.s + soft * 0.92, soft * 0.87, 0.42); }
@@ -229,9 +282,9 @@
     var p = popAt(Math.max(0, v.pop)), fs = v.fs * p.s, up = 0.035 + (this.lone ? 0.11 * v.fs : 0);
     this.text.position.set(0, up, FACE_Z + 0.016); this.under.position.set(0, up, FACE_Z + 0.008); this.frame.position.z = FACE_Z + 0.004;
     this.text.scale.set(fs, fs, 1); this.under.scale.set(v.fs, v.fs, 1);
-    this._ink = v.ink * (v.pop > 0 ? p.o : 0);
-    var g = U.clamp(v.sel, 0, 1);
-    this.stone.paint(1 - 0.45 * v.dim, v.lit, 1);
+    this._ink = v.ink * (v.pop > 0 ? p.o : 0) * seen;
+    var g = U.clamp(v.sel, 0, 1) * seen;
+    this.stone.paint(1 - 0.45 * v.dim, v.lit, seen);
     this.glow.material.opacity = 0.9 * g; this.glow.visible = g > 0.01;
 
     if (!this.badge) return;
@@ -240,18 +293,19 @@
     this.badge.visible = on > 0.01; this.badge.position.x = w / 2 - r * 0.16; this.badge.position.y = h / 2 - r * 0.16; this.badge.scale.setScalar(Math.max(0.001, r * on));
     uv.setX(1, q); uv.setX(3, q); uv.needsUpdate = true;
     this.check.scale.set(0.66 * q, 0.66, 1); this.check.position.x = -0.33 * (1 - q);
-    this.disc.material.opacity = this.check.material.opacity = U.clamp(on * 1.4, 0, 1) * v.ink;
+    this.disc.material.opacity = this.check.material.opacity = U.clamp(on * 1.4, 0, 1) * v.ink * seen;
   };
   P.tick = function (dt) {
     var self = this, ink = this._ink === undefined ? 1 : this._ink, dimmed = 1 - 0.35 * this.v.dim;
     function paint(t) {
       if (t.later && (t.later.t -= dt) <= 0) { t.color(t.later.c); t.later = null; }
-      t.step(dt); t.m.material.color.copy(t.col); t.m.material.opacity = U.clamp(t.v.o, 0, 1) * ink * dimmed; t.m.visible = t.m.material.opacity > 0.004;
+      t.step(dt); t.m.material.color.copy(t.col); t.m.material.opacity = U.clamp(t.v.o, 0, 1) * ink * dimmed * t.seen(); t.m.visible = t.m.material.opacity > 0.004;
     }
     this.toks.forEach(paint);
     if (this.old.length) this.old = this.old.filter(function (t) { t.dead -= dt; paint(t); if (t.dead <= 0) { t.dispose(); return false; } return true; });
     this.marks = this.marks.filter(function (m) {
-      m.boxes.forEach(function (b) { b.step(dt); b.m.material.opacity = U.clamp(b.v.o, 0, 1) * ink * dimmed; });
+      var t = self.toks[m.ids[0]], seen = t ? t.seen() : 1;
+      m.boxes.forEach(function (b) { b.step(dt); b.m.material.opacity = U.clamp(b.v.o, 0, 1) * ink * dimmed * seen; });
       if (m.dead !== undefined && (m.dead -= dt) <= 0) { m.boxes.forEach(function (b) { self.under.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); }); return false; }
       return true;
     });
@@ -302,21 +356,15 @@
     this.dirty = true;
     return this;
   };
-  /* A soft light behind it: this one, now. */
-  B.glow = function (on) {
-    if (!this.halo) { this.halo = nine(PIC.glow(), COLOR.light, 1); this.halo.material.blending = THREE.AdditiveBlending; this.halo.position.z = -0.012; this.g.add(this.halo); this.v.lit = 0; }
-    return this.to({ lit: on ? 1 : 0 }, { dur: D.NORMAL, ease: EZ.OUT });
-  };
   B.tint = function (c) { this.o.color = c; this.m.material.color.set(c); return this; };
   L.labelSize = function (o) { var t = L.textTex(o.text, o.weight || 600, !!o.icon); return { w: (t.ink + (o.icon ? 1.15 : 0)) * (o.size || 0.46), h: (o.size || 0.46) * (1.3 + (t.rows - 1) * L.LINE) }; };
   B.draw = function () {
-    var v = this.v, t = this.t, z = v.size * v.s, left = this.o.align === 'l', ico = this.ic ? 1.15 * z : 0, x = left ? ico + t.ink * z / 2 : ico / 2;
+    var v = this.v, t = this.t, z = v.size * v.s, left = this.o.align === 'l', ico = this.ic ? 1.15 * z : 0, x = left ? ico + t.ink * z / 2 : ico / 2, o = U.clamp(v.o, 0, 1) * this.seen();
     this.g.position.set(v.x + v.sx, v.y + v.sy, v.z);
     this.m.scale.set(t.w * z, t.h * z, 1); this.m.position.x = x;
     this.sh.scale.copy(this.m.scale); this.sh.position.x = x + 0.03 * z; this.sh.position.y = -0.065 * z;
-    if (this.ic) { this.ic.scale.set(0.95 * z, 0.95 * z, 1); this.ic.position.x = x - t.ink * z / 2 - 0.62 * z; this.ic.position.y = (0.02 + (t.rows - 1) * L.LINE / 2) * z; this.ic.material.opacity = v.o; }
-    this.m.material.opacity = U.clamp(v.o, 0, 1); this.sh.material.opacity = 0.85 * U.clamp(v.o, 0, 1); this.g.visible = v.o > 0.004;
-    if (this.halo) { sizeNine(this.halo.geometry, t.ink * z + 1.0, (1.1 + (t.rows - 1) * L.LINE) * z + 0.8, 0.62, 0.42); this.halo.position.x = x; this.halo.material.opacity = 0.42 * v.lit * v.o; this.halo.visible = v.lit > 0.01; }
+    if (this.ic) { this.ic.scale.set(0.95 * z, 0.95 * z, 1); this.ic.position.x = x - t.ink * z / 2 - 0.62 * z; this.ic.position.y = (0.02 + (t.rows - 1) * L.LINE / 2) * z; this.ic.material.opacity = o; }
+    this.m.material.opacity = o; this.sh.material.opacity = 0.85 * o; this.g.visible = v.o > 0.004;
   };
   B.enter = function (o) { var d = (o && o.delay) || 0; this.set({ o: 0, sy: -0.12 }); return this.to({ o: 1, sy: 0 }, { dur: D.NORMAL, delay: d, ease: EZ.OUT }); };
   B.leave = function () { this.still().to({ o: 0, sy: 0.08 }, { dur: D.FAST, ease: EZ.IN }); return D.NORMAL; };
@@ -352,7 +400,7 @@
   Slot.prototype = Object.create(I);
   var S = Slot.prototype;
   S.draw = function () {
-    var v = this.v, w = v.w, h = v.h, o = U.clamp(v.o, 0, 1), full = !!this.tile, plus = !!this.dash;
+    var v = this.v, w = v.w, h = v.h, o = U.clamp(v.o, 0, 1) * this.seen(), full = !!this.tile, plus = !!this.dash;
     if (this._w !== w || this._h !== h) {
       this._w = w; this._h = h;
       this.box.size(w, h);
@@ -372,7 +420,7 @@
     // an empty box that is waiting for an answer breathes softly
     this.t += dt;
     var on = this.calling && !this.tile ? 1 : 0; this.v.call = U.damp(this.v.call, on, 5, dt);
-    this.halo.material.opacity = U.clamp(this.v.o, 0, 1) * this.v.call * (0.34 + 0.2 * Math.sin(this.t * 3.2)); this.halo.visible = this.halo.material.opacity > 0.01;
+    this.halo.material.opacity = U.clamp(this.v.o, 0, 1) * this.seen() * this.v.call * (0.34 + 0.2 * Math.sin(this.t * 3.2)); this.halo.visible = this.halo.material.opacity > 0.01;
   };
   S.enter = function (o) { this.set({ o: 0 }); return this.to({ o: 1 }, { dur: D.NORMAL, delay: (o && o.delay) || 0, ease: EZ.OUT }); };
   S.leave = function () { this.still().to({ o: 0 }, { dur: D.FAST, ease: EZ.IN }); return D.SLOW; };
@@ -386,7 +434,7 @@
     this.m = flat(null, COLOR.line, 1); this.g.add(this.m);
   }
   Rule.prototype = Object.create(I);
-  Rule.prototype.draw = function () { var v = this.v; this.g.position.set(v.x, v.y, v.z); this.m.scale.set(Math.max(0.001, v.w * v.k), 0.04, 1); this.m.material.opacity = 0.75 * v.o; };
+  Rule.prototype.draw = function () { var v = this.v; this.g.position.set(v.x, v.y, v.z); this.m.scale.set(Math.max(0.001, v.w * v.k), 0.04, 1); this.m.material.opacity = 0.75 * v.o * this.seen(); };
   Rule.prototype.enter = function (o) { this.set({ k: 0 }); return this.to({ k: 1 }, { dur: D.REVEAL, delay: (o && o.delay) || 0, ease: EZ.OUT }); };
   Rule.prototype.leave = function () { this.still().to({ o: 0 }, { dur: D.FAST, ease: EZ.IN }); return D.NORMAL; };
   L.Rule = Rule;
@@ -402,7 +450,7 @@
   Link.prototype.draw = function () {
     var v = this.v, a = this.a, b = this.b, dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), k = U.clamp(v.k, 0.001, 1);
     this.m.position.set(a.x + dx * k / 2, a.y + dy * k / 2, 0); this.m.rotation.z = Math.atan2(dy, dx);
-    this.m.scale.set(len * k, 0.05, 1); this.m.material.opacity = 0.95 * v.o;
+    this.m.scale.set(len * k, 0.05, 1); this.m.material.opacity = 0.95 * v.o * this.seen();
   };
   Link.prototype.enter = function (o) { return this.to({ k: 1 }, { dur: D.SLOW, delay: (o && o.delay) || 0, ease: EZ.OUT }); };
   Link.prototype.leave = function () { this.still().to({ o: 0 }, { dur: D.FAST, ease: EZ.IN }); return D.NORMAL; };

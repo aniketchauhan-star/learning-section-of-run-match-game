@@ -140,7 +140,7 @@
   function clear(ctx, w, h) { ctx.fillStyle = 'rgba(255,255,255,0.004)'; ctx.fillRect(0, 0, w, h); }
 
   /* One glyph in white: { tex, w, h: the picture's size in ems, dx, dy: where its middle lies from
-     the token's left edge and from the middle of the row }. */
+     the token's left edge and from the middle of the row, top, foot: how far its ink goes up and down from there }. */
   L.glyph = function (tok) {
     if (tok.k === 'word') { var q = L.textTex(tok.t, 700); return { tex: q.tex, w: q.w * WORD, h: q.h * WORD, dx: q.ink * WORD / 2, dy: 0 }; }
     var id = (tok.k === 'var' ? 'v' : tok.k === 'pow' ? 'p' : 'n') + tok.t;
@@ -150,8 +150,8 @@
     clear(ctx, W, H);
     ctx.font = font(tok, EM); ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
     ctx.fillText(tok.t, MARGIN * EM, by);
-    var up = -BASE + (tok.k === 'pow' ? RAISE : 0);          // the baseline, from the middle of the row
-    return (glyphs[id] = { tex: T.toTex(A.c, { wrap: false }), w: W / EM, h: H / EM, dx: W / EM / 2 - MARGIN, dy: up + (by - H / 2) / EM });
+    var up = -BASE + (tok.k === 'pow' ? RAISE : 0), ink = ctx.measureText(tok.t);          // the baseline, from the middle of the row
+    return (glyphs[id] = { tex: T.toTex(A.c, { wrap: false }), w: W / EM, h: H / EM, dx: W / EM / 2 - MARGIN, dy: up + (by - H / 2) / EM, top: up + ink.actualBoundingBoxAscent / EM, foot: up - ink.actualBoundingBoxDescent / EM });
   };
 
   /* Text in white, for words on the wall. {3x} is set as mathematics, \u25a1 is an empty square; a line break starts a new line

@@ -23,7 +23,7 @@ Set `gameUrl` at the top of `js/core.js` to the address of the game. The button 
 | `js/title.js`, `assets/images/ui/logo.webp`, `assets/images/mira/hero.webp` | The start screen: the temple, the sun behind it and Mira in front. The sign, the tablet and the buttons are in `index.html` and `css/game.css` |
 | `js/main.js` | The way to the gate, the gate itself, and the end (slides 1 to 5 and 100) |
 | `js/learn/transition.js` | From the gate to the lesson's wall, and back |
-| `js/learn/slides.js` | Slides 6 to 99: the pictures, and what lights up on which word |
+| `js/learn/slides.js` | Slides 6 to 99: the pictures, and what comes or lights up on which word |
 | `js/learn/lesson.js` | Going from slide to slide, the questions, right and wrong answers |
 | `js/learn/board.js`, `overlay.js` | The place of the lesson: a calm wall of dark, faded bricks with a narrow golden edge and the frieze above, the stone face and its scroll, and how all this fits every screen |
 | `js/learn/stone.js`, `tokens.js`, `pieces.js` | The stone of the blocks and boxes, expressions, and the blocks, boxes and words themselves |
@@ -40,14 +40,27 @@ Set `gameUrl` at the top of `js/core.js` to the address of the game. The button 
 
 ## Change a line
 
-1. Change it in `locales/locales.json`. Mathematics stands in `{ }`, a new key word in `* *`. A `|` marks the word on which something lights up; keep as many as there were. A `~` is where a line on the wall breaks on a phone held upright, and where the two-row headings of slides 16 and 99 break on a wide screen.
+1. Change it in `locales/locales.json`. Mathematics stands in `{ }`, a new key word in `* *`. A `|` marks a word on which something comes or lights up; keep as many as there were. A `~` is where a line on the wall breaks on a phone held upright, and where the two-row headings of slides 16 and 99 break on a wide screen.
 2. Run `node tools/gen_locales.mjs`. It makes the copy that is read when the page is opened with a double-click.
 3. Make its clip (see below). Without one, the line is shown for as long as it takes to read.
 4. Run `node tools/check.mjs`. It checks the project's rules: nothing from the internet, every key and file there, a clip for every spoken line.
 
 ## Change a slide
 
-Each slide is a short function in `js/learn/slides.js`, under its number on the storyboard. It says what stands on the wall, and what lights up on which word.
+Each slide is a short function in `js/learn/slides.js`, under its number on the storyboard. It says what stands on the wall, what comes on which word, and what the voice speaks of just then. That stands in full light and everything else falls back, until the line is over.
+
+| In a slide | What it does |
+|---|---|
+| `S.scene(picture)` | Puts a picture up. What has `hide: true` in it has its place, but comes later |
+| `S.at(n)` | Waits for the word at the n-th `\|` of the line |
+| `S.come(n, keys, gap)` | On that word these things come, one after the other |
+| `S.instead(n, picture, keys, gap)` | The old picture falls back, and on that word the new one takes its place |
+| `S.look(keys)` | These stand in full light and all else falls back. `'l/coef'` is only the coefficient on the block `l`. `S.look(null)`: everything in full light |
+| `S.light(keys, marks)`, `S.trace(keys, marks)` | A part lights up on one block after the other, and all else falls back |
+| `S.point(n, keys)` | In a question: what that word names stands in full light until it has been asked |
+| `S.calm(keys)` | When the line is over: everything is in full light, and the blocks look as on the storyboard's page |
+
+How far things fall back, and how fast, is in `BACK` and `FADE` in `js/learn/pieces.js`. The breath between two slides is `REST` in `js/learn/lesson.js`.
 
 A slide names its things and their order, not their places. `js/learn/stage.js` makes the picture as large as there is room for, stretches its blocks towards the edges, and lets the expressions grow with them, so that no part of the wall stays empty. How far each of these may go is in `FILL`, `FILL_TALL` and `FULL` there; a slide can have values of its own. Lengths are board units: on a wide screen one unit is about a ninth of its height. What each value means is at the top of `js/learn/slides.js` and `js/learn/stage.js`. A phone held upright has its own arrangement of the same things. On a tablet held upright three expressions stand one under the other, with what belongs to each beside it.
 
@@ -93,7 +106,7 @@ Lines that are not in the folder keep the voice they have, so the voice can be r
 - How it all looks together follows the design picture of 29 December 2026: a dark wall, a scroll in the middle that is only as wide as its sentence, and stones with round corners. The wide pillars at both sides, the step and the plants of that picture were taken out again on the same day, because they took room and attention from the expressions. Now the stones fill the wall. Its bricks are faded, so that they do not compete with the expressions.
 - What is taught, and in which order, is the storyboard's. Places and sizes are not.
 - Expressions are set in the fonts of the Distance Formula game, and words in the game's own. Key words are red on the scroll and yellow on the wall.
-- While a word is spoken, what it is about lights up. When the line is over, everything looks as on the storyboard's page.
+- Things come one after the other, each on the word that names it, as asked for on 30 December 2026. What the voice speaks of stands in full light, down to a single letter, and everything else falls back. When the line is over, everything is in full light again and looks as on the storyboard's page.
 - On slide 47 the player chooses the powers from lists, and on slide 76 drags them into place, as agreed in the team meeting. The storyboard shows them filled in.
 - A right answer comes as a stone block into its box.
 - On slides 94 and 95 the result stands in a second row under the sum, so that both can be large. On a tablet and on a phone held upright it is the same on slide 93.

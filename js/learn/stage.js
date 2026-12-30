@@ -11,12 +11,15 @@
      V(gap, things, o)       a column         H(gap, things, o)  a row
    Nothing says where it stands. The picture is made as large as there is room for, and what is left of the room is
    shared out among its blocks, so that it fills the wall and the expressions are what is seen (layout).
+   Everything has its place from the start, but it need not be seen yet: show() brings it, one thing after the other.
+   What the voice speaks of stands in full light, and all else falls back (look).
 
    o: size   one of the sizes below              m     marks: [[what, style], ...], see Tile.mark
       out    colour of the frame round a block   dim   0 to 1, how far it falls back
       fine   that frame is only a line, without light
       min, h, fs   a size of its own: its least width, its height, its type size
       hide   it has its place, but show() brings it later
+      hold   (block) the same for a part of its expression (see L.pick): the block brings it later (js/learn/pieces.js)
       from   [key, what]: it comes out of that part of another block
       was    the block it was before: another key, or a box, whose answer it then is
       under  (words) [key, what]: they stand right under that part of a block
@@ -44,6 +47,8 @@
     D: function (key, o) { return Object.assign({ t: 'slot', look: 'drop', key: key }, o || {}); },
     R: function (key, o) { return Object.assign({ t: 'rule', key: key }, o || {}); },
     X: function (w, h) { return { t: 'room', w: w, h: h }; },
+    /* The names of all that stands in a picture, in the order in which it is read. */
+    names: function names(n) { return n.key ? [n.key] : [].concat.apply([], (n.list || []).map(names)); },
     V: function (gap, list, o) { return Object.assign({ t: 'v', gap: gap, list: list }, o || {}); },
     H: function (gap, list, o) { return Object.assign({ t: 'h', gap: gap, list: list }, o || {}); }
   };
@@ -82,7 +87,7 @@
   var ABOVE = 0.41;                      // of the height that is left over, how much is above the picture (the scroll already weighs there)
   L.words = WORDS;
 
-  function Stage(overlay) { this.ov = overlay; this.items = {}; this.gone = []; this.links = []; this.up = false; this.wk = this.sx = this.sy = this.ex = this.wide = 1; }
+  function Stage(overlay) { this.ov = overlay; this.items = {}; this.gone = []; this.links = []; this.lit = null; this.up = false; this.wk = this.sx = this.sy = this.ex = this.wide = 1; }
   var S = Stage.prototype;
 
   /* ---------------- measuring ----------------
@@ -210,11 +215,13 @@
   S.plan = function (tree, key) { return this.layout(tree).filter(function (p) { return p.n.key === key; })[0]; };
 
   /* ---------------- putting it up ----------------
-     tree: the picture; o: { dur, quick, keep: it is the same picture on a new board } */
+     tree: the picture; o: { dur, quick, keep: it is the same picture on a new board, wait: all of it is new, and nothing is
+     seen before show(), gap: seconds from one new thing to the next } */
   S.set = function (tree, o) {
     o = o || {};
-    var self = this, out = this.layout(tree), here = {}, nth = 0, dur = o.quick ? 0 : o.dur || D.REVEAL, moved = false;
+    var self = this, out = this.layout(tree), here = {}, nth = 0, dur = o.quick ? 0 : o.dur || D.REVEAL, moved = false, gap = o.gap || STEP;
     this.tree = tree;
+    if (o.wait) out.forEach(function (p) { p.n.hide = true; });
     if (!o.keep) this.clearLinks();
     out.forEach(function (p) { if (RM.CONFIG.debug && here[p.n.key]) console.error('two things on the wall are called ' + p.n.key); here[p.n.key] = p; });
     this.now = here;
@@ -227,6 +234,7 @@
     });
     // (what was seen and is to wait for show() now, or the other way round, is not the same thing: it comes anew)
     Object.keys(this.items).forEach(function (key) { var it = self.items[key], p = here[key]; if (!p || p.n.t !== it.kind || (p.n.t === 'slot' && p.n.look !== it.o.look) || (!p.n.hide !== !it.off && !o.keep)) { moved = moved || !it.off; self.drop(key, o.quick); } });
+    if (!o.keep) this.look(null);
     out.forEach(function (p) { if (self.items[p.n.key] && !self.items[p.n.key].off) moved = true; });
     out.forEach(function (p) {
       var it = self.items[p.n.key];
@@ -235,12 +243,12 @@
         it = self.make(p);
         if (p.n.hide) { it.off = true; it.g.visible = false; }
         else if (o.quick) { /* it simply stands there */ }
-        else if (it.tile) { it.enter({ delay: (moved ? D.NORMAL : 0.05) + nth * STEP }); it.tile.enter({ z: L.SET, delay: (moved ? D.NORMAL : 0.05) + nth++ * STEP }); }
-        else if (p.n.from) self.emerge(it, p, (moved ? D.FAST : 0.05) + nth++ * STEP);
-        else it.enter({ delay: (moved ? D.NORMAL : 0.05) + nth++ * STEP });
+        else if (it.tile) { it.enter({ delay: (moved ? D.NORMAL : 0.05) + nth * gap }); it.tile.enter({ z: L.SET, delay: (moved ? D.NORMAL : 0.05) + nth++ * gap }); }
+        else if (p.n.from) self.emerge(it, p, (moved ? D.FAST : 0.05) + nth++ * gap);
+        else it.enter({ delay: (moved ? D.NORMAL : 0.05) + nth++ * gap });
       }
     });
-    return dur + (nth ? D.SLOW + nth * STEP : 0);
+    return dur + (nth ? D.SLOW + nth * gap : 0);
   };
   S.make = function (p) {
     var n = p.n, it;
@@ -260,7 +268,7 @@
       it.still().set({ x: p.x, y: p.y });
       if (n.t === 'tile') { it.set({ w: p.w, h: p.h, fs: n.fs_ * p.k }); if (!keep) { it.write(n.e, { quick: true }); this.dress(it, n, true); } }
       else if (n.t === 'label') { it.set({ size: n.s_ * p.k }); it.say(n.e, n.weight || 600); it.still().set({ s: 1 }); }
-      else it.set({ w: p.w });
+      else it.set(n.t === 'slot' ? { w: p.w, h: p.h } : { w: p.w });
       return;
     }
     if (n.t === 'tile') {
@@ -268,7 +276,7 @@
       if (home) { it.to(this.inside(it.expr, home), o); return; }
       it.to({ x: p.x, y: p.y, z: 0, w: p.w, h: p.h, fs: n.fs_ * p.k, s: 1, sel: 0, rz: 0, pop: 1, dim: keep ? it.v.dim : n.dim || 0, ink: 1 }, o);
       if (keep) return;
-      it.write(n.e, { dur: dur, quick: dur === 0 }); this.dress(it, n, dur === 0);
+      it.write(n.e, { dur: dur, quick: dur === 0, hold: n.hold }); this.dress(it, n, dur === 0);
     } else if (n.t === 'label') { it.to({ x: p.x, y: p.y, size: n.s_ * p.k }, o); it.say(n.e, n.weight || 600); it.tint(n.color || C.words); }
     else if (n.t === 'slot') {
       it.to({ x: p.x, y: p.y, w: p.w, h: p.h }, o);
@@ -347,19 +355,43 @@
     var from = p.n.from, src = this.items[from[0]], b = src && src.kind === 'tile' ? src.spanOf(from[1] || 'all') : null;
     if (!b) { it.enter({ delay: delay }); return; }
     var v = it.v, fs = v.fs, fs0 = src.v.fs, w0 = Math.max(b.w + 0.24 * fs0, 0.4), h0 = Math.min(src.v.h * 0.94, fs0 * 1.45);
-    it.g.visible = delay <= 0; it.set({ x: b.x, y: b.y, w: w0, h: h0, fs: fs0, z: L.DEPTH + 0.02, pop: 1 });
+    it.g.visible = delay <= 0; it.set({ x: b.x, y: b.y, w: w0, h: h0, fs: Math.min(fs0, 0.95 * w0 / L.exprWidth(it.expr)), z: L.DEPTH + 0.02, pop: 1 });
     it.wakeAt = delay;
     it.to({ z: L.DEPTH + 0.75 }, { dur: D.NORMAL, delay: delay, ease: EZ.OUT }).to({ x: p.x, y: p.y, w: p.w, h: p.h, fs: fs }, { dur: D.REVEAL, delay: delay + D.FAST }).to({ z: 0 }, { dur: D.NORMAL, delay: delay + D.REVEAL, ease: EZ.IN });
   };
 
-  /* Bring what was hidden. Several come one after the other. */
+  /* Bring what was hidden. Several come one after the other. What comes is in full light. */
   S.show = function (keys, gap) {
-    var self = this;
+    var self = this, room = this.gone.length ? D.FAST : 0;              // (first what is just leaving makes room)
     [].concat(keys).forEach(function (key, i) {
       var it = self.items[key]; if (!it || !it.off) return;
-      it.off = false; var d = i * (gap === undefined ? STEP : gap);
+      it.off = false; var d = room + i * (gap === undefined ? STEP : gap);
+      if (self.lit) self.lit[key] = self.lit[key] || true;
+      self.light(key, true);
       if (it.node.from) self.emerge(it, it.goal, d); else { it.g.visible = true; it.enter({ delay: d }); }
     });
+  };
+
+  /* What the voice speaks of now stands in full light, and everything else on the wall falls back. keys: names of things,
+     or 'l/coef': only that part of what is on the block l (see L.pick; it may also be a box with its answer). more: these
+     too, not only these. No keys (null): everything is in full light again. */
+  S.look = function (keys, more) {
+    if (keys && more && !this.lit) return;                             // (everything is in full light already)
+    var lit = keys ? more ? this.lit : {} : null;                      // { key: true, or the parts of its expression }
+    if (keys) [].concat(keys).forEach(function (k) {
+      var i = k.indexOf('/'), key = i < 0 ? k : k.slice(0, i);
+      if (i < 0) lit[key] = true; else if (lit[key] !== true) (lit[key] = lit[key] || []).push(k.slice(i + 1));
+    });
+    this.lit = lit;
+    for (var key in this.items) this.light(key);
+    this.links.forEach(function (l) { l.fade(!lit || lit[l.ends[1]] ? 0 : 1); });
+  };
+  /* The same for one thing. now: at once. */
+  S.light = function (key, now) {
+    var it = this.items[key], parts = !this.lit || this.lit[key], back = parts ? 0 : 1, t = it.kind === 'slot' ? it.tile : it;
+    it.fade(back, now);
+    if (!t || t.kind !== 'tile' || (t !== it && t === this.items[t.key])) return;
+    t.fade(back, now); t.look(parts && parts !== true ? parts.join(',') : null);
   };
 
   /* Thin lines from several things to one. */

@@ -229,8 +229,10 @@
     if (gate > 0 && !this.light) this.light = gateFace(this.face.parent);
     if (this.light) { this.light.visible = gate > 0; this.light.material.opacity = gate; if (gate > 0) sizeGate(this.light.geometry, w * 0.985, h * 0.975); }
   };
-  /* shade: 1 as it is, less: darker; lit: how much light is in it; o: its face can be seen through */
+  /* shade: 1 as it is, less: darker; lit: how much light is in it; o: less than 1: the wall is seen through its face (its
+     body, which is hidden behind that anyway, is then left out) */
   S.paint = function (shade, lit, o) {
+    this.body.visible = o > 0.999;
     this.bm.color.copy(this.side).multiplyScalar(shade); this.bm.emissiveIntensity = 0.5 * lit;
     var u = this.face.u; u.uShade.value = shade; u.uLit.value = lit; u.uO.value = o;
     if (this.light) { this.light.material.color.setRGB(shade, shade, shade); this.light.material.emissiveIntensity = 0.34 * shade + 0.2 * lit; }

@@ -1,8 +1,9 @@
 /* Rune Match learning section: the lesson.
-   Plays the slides of js/learn/slides.js on the board, one after the other. A slide says its line,
-   puts its picture up and lets things light up on the words that name them; where it asks something it
-   waits for the answer. When it has been said the next slide follows by itself. Back, Pause, Skip and
-   the list of all slides are always there.
+   Plays the slides of js/learn/slides.js on the board, one after the other. A slide says its line, and
+   things come, one after the other, on the words that name them. What the voice speaks of stands in full
+   light, all else falls back (look); when the line is over everything is in full light again. Where the
+   slide asks something it waits for the answer. When it has been said the next slide follows by itself.
+   Back, Pause, Skip and the list of all slides are always there.
 
    A slide's play(S) gets the run it belongs to. Leaving a slide ends its run: its waits are taken off
    the clock, and whatever it was still waiting for never comes, so nothing of it can reach into the
@@ -12,7 +13,8 @@
   var RM = window.RM, L = RM.learn, C = L.COLOR, V = RM.voice, M = RM.motion, D = M.DURATION, EZ = M.EASE;
   var X = L.lesson = {}, P = L.page, O, G, stage;
   var run = null, at = 0, finish = null, shown = false, turn = null;
-  var REST = 0.8, LONGER = 1.25;         // the breath between two slides, and after a line that names something new
+  var REST = 1.0, LONGER = 1.4;          // the breath between two slides, when everything is seen again, and after a line that names something new
+  var SOON = 0.18;                       // so long before its word a thing sets out, so that it is there when it is named
   var HOLD = RM.CONFIG.debug && /[?&]hold/.test(window.location.search);        // (for tests: a slide stays when it is over)
 
   /* ---------------- the run of one slide ---------------- */
@@ -20,6 +22,11 @@
   var R = Run.prototype;
   R.live = function (p) { var me = this; return new Promise(function (ok) { p.then(function (v) { if (!me.dead) ok(v); }); }); };
   R.wait = function (sec) { var me = this; return new Promise(function (ok) { me.waits.push(M.later(sec, ok)); }); };
+  /* One after the other: f(thing, i) for each thing of the list, gap seconds apart. */
+  R.each = function (list, gap, f) {
+    var me = this;
+    return list.reduce(function (before, q, i) { return before.then(function () { f(q, i); return me.wait(gap); }); }, Promise.resolve());
+  };
   R.sfx = function (name, o) { RM.sfx(name, o); };
   Object.defineProperty(R, 'tall', { get: function () { return O.board.D.tall; } });          // the screen is higher than wide
   Object.defineProperty(R, 'long', { get: function () { return !!O.board.D.long; } });        // it is a phone held upright
@@ -48,13 +55,44 @@
   R.title = function (key) { line(key); };
   /* Spoken, while the line at the top stays what it is. */
   R.speak = function (key) { return this.live(V.say(key)); };
-  /* The n-th mark | of the line being said. */
-  R.at = function (n) { return this.live(V.at(n)); };
+  /* The n-th mark | of the line being said (early: so many seconds before it). */
+  R.at = function (n, early) { return this.live(V.at(n, early)); };
   R.over = function () { return this.live(V.over()); };
 
   /* ---------------- the picture ---------------- */
   R.scene = function (tree, o) { return this.wait(stage.set(tree, o)); };
+  /* All of the picture is new, and nothing of it is seen yet: it comes by show(), or on its word by come(). */
+  R.fresh = function (tree) { stage.set(tree, { wait: true }); };
   R.show = function (keys, gap) { stage.show(keys, gap); };
+  /* They come on the n-th mark, one after the other. The promise resolves when the last one is there. */
+  R.come = function (n, keys, gap) {
+    var me = this, all = [].concat(keys);
+    return this.at(n, SOON).then(function () { stage.show(all, gap); RM.sfx('tile_select', { volume: 0.22, rate: 0.9 }); return me.wait((all.length - 1) * (gap || 0) + D.SLOW); });
+  };
+  /* What is on the wall is over and done with, but it stays, far back, until on the n-th mark (0: at once) the new picture
+     takes its place. Of that come: keys (none: everything), one after the other. */
+  R.instead = function (n, tree, keys, gap) {
+    var me = this, all = [].concat(keys || L.B.names(tree));
+    if (n) stage.look([]);
+    return (n ? this.at(n, 0.3) : Promise.resolve()).then(function () { me.fresh(tree); stage.show(all, gap); RM.sfx('tile_select', { volume: 0.22, rate: 0.9 }); return me.wait((all.length - 1) * (gap || 0) + D.SLOW); });
+  };
+  /* What the voice speaks of now: it stands in full light, all else falls back. keys: 'l', or 'l/coef' for a part of what is on
+     it (js/learn/stage.js: look); more: these too. Without keys everything is in full light. */
+  R.look = function (keys, more) { stage.look(keys || null, more); };
+  /* In a question: on its n-th mark it names these. They come forward a little and stand in full light until it has been
+     asked, or until the player answers. */
+  R.point = function (n, keys, gap) {
+    var me = this, now = this.pointing = {};
+    this.at(n).then(function () {
+      if (me.pointing !== now) return;
+      me.look(keys); me.hop(keys, gap);
+      Promise.all([me.over(), me.wait(0.9)]).then(function () { if (me.pointing === now) me.look(null); });
+    });
+  };
+  /* The pieces of an expression that were held back (hold) come. */
+  R.bring = function (key, sel) { var t = this.tileOf(key); if (t) t.bring(sel); RM.sfx('tile_select', { volume: 0.26, rate: 1.15 }); };
+  /* These pieces are named now: they beat once. */
+  R.beat = function (keys, sel) { var me = this; [].concat(keys).forEach(function (k) { var t = me.tileOf(k); if (t) t.beat(sel); }); };
   R.item = function (key) { return stage.items[key]; };
   R.tileOf = function (key) { var it = stage.items[key]; return it && it.kind === 'slot' ? it.tile : it; };
   /* Light up what a block should show, and nothing else. list: [[what, style], ...] */
@@ -63,9 +101,28 @@
     [].concat(keys).forEach(function (k) { var t = me.tileOf(k); if (t) t.setMarks(list, false, true); });
     if (!quiet) RM.sfx('tile_select', { volume: 0.32, rate: 1.1 });
   };
-  /* When the line is over: what was lit up to go with a word is quiet again, frames and ticks go, and the blocks look as on
-     the storyboard's page (list: the marks they keep). */
-  R.calm = function (keys, list) { var me = this; return this.over().then(function () { return me.wait(0.25); }).then(function () { me.marks(keys, list || [], true); [].concat(keys).forEach(function (k) { var t = me.tileOf(k); if (t) t.outline(null).good(true); }); return me.wait(D.NORMAL); }); };
+  /* The voice names a part of several blocks: that part stays in full light on all of them, the rest falls back, and it lights
+     up on one after the other. list: as for marks, or what gives it (key, i). with: what else stays in full light. */
+  R.light = function (keys, list, gap, with_) { return this.steps([].concat(keys).map(function (k, i) { return [k, typeof list === 'function' ? list(k, i) : list]; }), gap, with_); };
+  /* The same, but every mark of the list for itself: first all of the first block, then those of the next. */
+  R.trace = function (keys, list, gap, with_) {
+    var out = [];
+    [].concat(keys).forEach(function (k, i) {
+      var all = typeof list === 'function' ? list(k, i) : list, lit = all.filter(bright), rest = all.filter(function (m) { return !bright(m); });
+      lit.forEach(function (m, j) { out.push([k, rest.concat(lit.slice(0, j + 1))]); });
+    });
+    return this.steps(out, gap, with_);
+  };
+  function bright(m) { return m[1] !== 'pale'; }
+  /* steps: [[block, its marks], ...] */
+  R.steps = function (steps, gap, with_) {
+    var me = this;
+    this.look([].concat.apply(with_ || [], steps.map(function (q) { return q[1].filter(bright).map(function (m) { return q[0] + '/' + m[0]; }); })));
+    return this.each(steps, gap === undefined ? 0.3 : gap, function (q, i) { me.marks(q[0], q[1], true); RM.sfx('tile_select', { volume: 0.3, rate: 1.05 + 0.08 * i }); });
+  };
+  /* When the line is over: what was lit up to go with a word is quiet again, everything is in full light, frames and ticks go,
+     and the blocks look as on the storyboard's page (list: the marks they keep). */
+  R.calm = function (keys, list) { var me = this; return this.over().then(function () { return me.wait(0.25); }).then(function () { me.look(null); me.marks(keys, list || [], true); [].concat(keys).forEach(function (k) { var t = me.tileOf(k); if (t) t.outline(null).good(true); }); return me.wait(D.NORMAL); }); };
   R.write = function (key, expr, dur) { var t = this.tileOf(key); if (t) { t.write(expr, { dur: dur }); if (t.node && t.node.e !== undefined) t.node.e = expr; } };
   R.ring = function (keys, color) { [].concat(keys).forEach(function (k) { var it = stage.items[k]; if (!it) return; if (it.kind === 'slot') stage.ring(k, color); else it.outline(color); }); };
   R.dim = function (keys, k) { var me = this; [].concat(keys).forEach(function (key) { var t = me.tileOf(key); if (t) t.to({ dim: k }, { dur: D.NORMAL }); }); };
@@ -88,7 +145,7 @@
     if (on) [l, r].forEach(function (t) { t.outline(C.right, { delay: D.NORMAL }).to({ out: 0 }, { dur: D.SLOW, delay: 1.45, ease: EZ.INOUT }); });
   };
   /* "This one": a block comes forward a little and goes back. */
-  R.hop = function (keys, gap) { var me = this; [].concat(keys).forEach(function (k, i) { var t = me.tileOf(k); if (t) M.hop(t, { delay: i * (gap || 0) }); }); };
+  R.hop = function (keys, gap) { var me = this; [].concat(keys).forEach(function (k, i) { var t = me.tileOf(k); if (t && t.kind === 'tile') M.hop(t, { delay: i * (gap || 0) }); }); };
 
   /* ---------------- right and wrong ---------------- */
   /* A mint frame and a small tick that draws itself. color: the frame's (a pair keeps its own). */
@@ -101,12 +158,14 @@
   };
   /* Right: the face is glad, one soft chime, and the ticks. */
   R.right = function (keys) { this.face.mood('glad'); RM.sfx('match', { volume: 0.5 }); if (keys) this.tick(keys, M.STAGGER.STEP); };
-  /* Not right yet: a short shake, a low tone, and what to look at. */
-  R.wrong = function (key, keys) {
-    var me = this;
+  /* Not right yet: a short shake, a low tone, and what to look at: as long as that is said, everything else falls back (or
+     until the player goes on). look: what stays in full light with the wrong ones. */
+  R.wrong = function (key, keys, look) {
+    var me = this, all = [].concat(keys || []);
     this.face.mood('think'); RM.sfx('swap_invalid', { volume: 0.5 });
-    [].concat(keys || []).forEach(function (k) { var t = me.tileOf(k) || stage.items[k]; if (t) t.shakeNo(); });
-    return this.say(key, { no: true });
+    all.forEach(function (k) { var t = me.tileOf(k) || stage.items[k]; if (t) t.shakeNo(); });
+    if (look) this.look(all.concat(look));
+    return this.say(key, { no: true }).then(function () { if (me.asking) me.look(null); });
   };
   /* Everything of a part has been found: a soft light behind it all, once, and one chime. */
   R.bloom = function () { stage.bloom(); RM.sfx('all_runes', { volume: 0.45 }); };
@@ -114,7 +173,7 @@
   R.again = function () { if (P.said !== this.asked) { line(this.asked); this.face.mood('ask'); } };
   R.ask = function () { this.asked = P.said || this.s.say; this.face.mood('ask'); this.asking = true; this.idle = 0; };
   R.done = function () { this.asking = false; this.showHow(null); P.clearHits(); };
-  R.touched = function () { this.idle = 0; this.showHow(null); };
+  R.touched = function () { this.idle = 0; this.showHow(null); this.pointing = null; this.look(null); };
   /* The pointing hand (js/motion.js: tapHand, dragHand) after a moment, or null: away with it. */
   R.showHow = function (make, after) {
     if (this.demo) { this.demo.kill(); this.demo = null; }
@@ -126,7 +185,7 @@
 
   /* ---------------- boxes with a list ----------------
      o.boxes: { key: { of: [answers], right: answer, name: how it is called aloud } }
-     o.wrong(key, answer): what to say, or { say, mark: [block, what] }
+     o.wrong(key, answer): what to say, or { say, mark: [block, what], look: what stays in full light while that is said }
      The answers are looked at when every box has one. The right ones stay; the others ask again. */
   R.fill = function (o) {
     this.task = { kind: 'fill', o: o };
@@ -163,7 +222,8 @@
         if (!wrong.length) { me.done(); me.right(); done(); return; }
         var w = o.wrong(wrong[0], got[wrong[0]]);
         if (typeof w === 'string') w = { say: w };
-        me.wrong(w.say, wrong);
+        me.wrong(w.say, wrong[0], w.look || (w.mark ? w.mark.join('/') : null));
+        wrong.slice(1).forEach(function (k) { var t = me.tileOf(k); if (t) t.shakeNo(); });
         if (w.mark) { var t = me.tileOf(w.mark[0]); if (t) t.mark(w.mark[1], 'r'); marked = [w.mark[0], w.mark[1]]; }
       }
     });
@@ -219,7 +279,7 @@
         first = null; busy = true;
         me.wait(D.NORMAL).then(function () {
           busy = false; lift(a, false); lift(k, false);
-          if (r !== true) { me.wrong(r, [a, k]); return; }
+          if (r !== true) { me.wrong(r, [a, k], []); return; }
           var c = C.pairs[n % C.pairs.length]; n++;
           me.tick([a, k], 0, c); RM.sfx('match', { volume: 0.5, rate: 0.94 + n * 0.05 });
           me.face.mood('glad'); hits[a].remove(); hits[k].remove(); o.matched(n);
@@ -232,11 +292,15 @@
   /* ---------------- blocks that are dragged into boxes ----------------
      With a finger or the mouse, or: tap a block, then tap a box.
      o: { blocks: [keys], boxes: [keys], group(box): boxes that stand for the same thing, need: how many,
-          name(box), fits(block, box): true, or what to say, miss(block, box): what happens then } */
+          name(box), fits(block, box): true, or what to say, look(block, box): what stays in full light while that is said,
+          miss(block, box): what happens then } */
   R.drag = function (o) {
     this.task = { kind: 'drag', o: o };
-    var me = this, held = null, hits = {}, put = 0, off = { x: 0, y: 0 }, over = null, busy = false;
+    var me = this, held = null, hits = {}, put = 0, off = { x: 0, y: 0 }, over = null, busy = false, red = null;
     this.ask();
+    /* The one that was wrong has its red frame as long as the hint is said, or until the player goes on. */
+    function forget() { if (red) { red.outline(null); red = null; } }
+    function touched() { me.touched(); forget(); }
     function full(b) { return !!stage.items[b].tile; }
     function free(b) { return (o.group ? o.group(b) : [b]).filter(function (q) { return !full(q); })[0]; }
     function rim(b, on) { if (b) stage.items[b].to({ lit: on ? 1 : 0 }, { dur: D.INSTANT }); }
@@ -259,8 +323,8 @@
           return;
         }
         if (o.miss) { busy = true; o.miss(k, b, r).then(function () { busy = false; }); return; }
-        var t = stage.items[k]; t.to({ z: 0.45 }, { dur: D.INSTANT }); t.outline(C.wrong);
-        me.wrong(r, k); me.wait(D.REVEAL).then(function () { t.outline(null); stage.sendHome(k); });
+        var t = red = stage.items[k]; t.to({ z: 0.45 }, { dur: D.INSTANT }); t.outline(C.wrong);
+        me.wrong(r, k, o.look ? o.look(k, b) : null).then(forget); me.wait(D.REVEAL).then(function () { stage.sendHome(k); if (red !== t) t.outline(null); });
       }
       function under(x, y) {
         var best = null, far = 1e9;
@@ -274,16 +338,16 @@
         var it = stage.items[k];
         hits[k] = P.hit({ id: k, cls: 'grab', label: T('aDrag', { term: L.spoken(it.expr) }), rect: function () { return stage.rect(k); },
           hover: function (on) { if (held !== k && !it.home) it.to({ lit: on ? 0.35 : 0 }, { dur: D.INSTANT }); },
-          tap: function () { if (busy) return; me.touched(); me.again(); if (held === k) choose(null); else choose(k); },
+          tap: function () { if (busy) return; touched(); me.again(); if (held === k) choose(null); else choose(k); },
           drag: {      // the block keeps to the finger, without a tween
-            start: function (x, y) { if (busy) return; me.touched(); me.again(); choose(k); it.still().set({ z: 1.0, sel: 0.7 }); it.to({ s: 1.03 }, { dur: D.INSTANT }); var p = O.point(x, y, it.v.z + L.DEPTH); off = { x: it.v.x - p.x, y: it.v.y - p.y }; },
+            start: function (x, y) { if (busy) return; touched(); me.again(); choose(k); it.still().set({ z: 1.0, sel: 0.7 }); it.to({ s: 1.03 }, { dur: D.INSTANT }); var p = O.point(x, y, it.v.z + L.DEPTH); off = { x: it.v.x - p.x, y: it.v.y - p.y }; },
             move: function (x, y) { if (held !== k) return; var p = O.point(x, y, it.v.z + L.DEPTH), b = under(x, y); it.set({ x: p.x + off.x, y: p.y + off.y }); if (b !== over) { rim(over, false); rim(b, true); over = b; } },
             end: function (x, y, lost) { if (held !== k) return; var b = lost ? null : under(x, y); if (b) drop(k, b); else { choose(null); stage.sendHome(k); RM.sfx('tile_swap', { volume: 0.35 }); } }
           } });
       });
       o.boxes.forEach(function (b) {
         stage.items[b].calling = false;
-        hits[b] = P.hit({ id: b, label: T('aEmpty', { name: o.name(b) }), rect: function () { return stage.rect(b); }, tap: function () { if (!held || busy) return; me.touched(); if (!free(b)) return; drop(held, b); } });
+        hits[b] = P.hit({ id: b, label: T('aEmpty', { name: o.name(b) }), rect: function () { return stage.rect(b); }, tap: function () { if (!held || busy) return; touched(); if (!free(b)) return; drop(held, b); } });
         hits[b].enable(false);
       });
       // the hand shows how it is done, twice
@@ -307,9 +371,10 @@
       t.outline(null);
       stage.aside(L.apart(k, expr, kind), k);
       return me.wait(0.75);
-    }).then(function () { me.sfx('energy', { volume: 0.35 }); me.show(['q0', 'q1', 'q2'], 0.32); return me.wait(0.5 + 0.32 * n); })
+    }).then(function () { me.sfx('energy', { volume: 0.35 }); return me.each(Array.apply(null, Array(n)), 0.4, function (q, i) { me.look([k + '/term:' + i, 'q' + i], i); me.show('q' + i); }); })
+      .then(function () { return me.wait(0.4); })
       .then(function () { me.show('qn'); return me.wait(0.75); })
-      .then(function () { me.show('qk'); me.sfx('rune_light', { volume: 0.25 }); return said; })
+      .then(function () { me.look(null); me.show('qk'); me.sfx('rune_light', { volume: 0.25 }); return said; })
       .then(function () { return me.wait(1.3); })
       .then(function () { stage.aside(null); stage.sendHome(k); return me.wait(0.6); })
       .then(function () { hits(true); me.again(); });
@@ -332,7 +397,7 @@
     var i = L.order.indexOf(n);
     V.soon([s.say].concat(L.order.slice(i + 1, i + 3).map(function (k) { return L.slides[k].say; })).filter(Boolean));
     if (s.say) { if (P.said === s.say) P.said = null; r.say(s.say); } else line(null);
-    s.play(r).then(function () { return r.over(); }).then(function () { return HOLD ? new Promise(function () { X.held = n; }) : r.wait(s.rest !== undefined ? s.rest : /\*/.test(s.say ? T(s.say) : '') ? LONGER : REST); }).then(function () { if (run === r) onward(); })['catch'](function (e) { console.error('slide ' + n, e); if (run === r) r.wait(1.5).then(function () { onward(); }); });
+    s.play(r).then(function () { return r.over(); }).then(function () { r.look(null); return HOLD ? new Promise(function () { X.held = n; }) : r.wait(s.rest !== undefined ? s.rest : /\*/.test(s.say ? T(s.say) : '') ? LONGER : REST); }).then(function () { if (run === r) onward(); })['catch'](function (e) { console.error('slide ' + n, e); if (run === r) r.wait(1.5).then(function () { onward(); }); });
   }
   /* On to the next slide; after the last one the lesson is over. */
   function onward() { var n = L.order[L.order.indexOf(at) + 1]; if (n === undefined) end(); else start(n); }
